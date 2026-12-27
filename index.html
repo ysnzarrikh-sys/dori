@@ -222,7 +222,7 @@
     <label class="f"><span>الأعضاء، واحد ف كل سطر (الترتيب هو ترتيب الأدوار)</span>
       <textarea class="inp" id="sMembers" placeholder="سعيد&#10;خديجة&#10;مصطفى&#10;نعيمة"></textarea>
     </label>
-    <div class="hint">من 3 ل 12 عضو كافي. النمرة كتزادها من بعد ملي تصيفط تذكير ف واتساب.</div>
+    <div class="hint">من 2 ل 40 عضو. الترتيب هو ترتيب الأدوار. النمرة كتزاد من بعد ملي تصيفط تذكير ف واتساب.</div>
     <button class="submit" onclick="saveSetup()">سجّل الجمعية</button>
     <div class="rowbtns" id="setupExtra" style="display:none">
       <button class="btn" onclick="copyBackup()">نسخة احتياطية</button>
@@ -469,10 +469,23 @@ function saveSetup(){
   if(names.length < 2){ toast('زيد على الأقل جوج أعضاء'); $('sMembers').focus(); return; }
   if(names.length > 40){ toast('بزاف. 40 عضو هو الحد.'); return; }
   const old = members();
-  state.s.members = names.map((nm, i) => {
-    const prev = old.filter(o => o.name.trim() === nm)[0];
-    return prev ? {id: prev.id, name: nm, phone: prev.phone || ''} : {id: 'm' + Date.now() + i, name: nm, phone: ''};
+  const pool = {};
+  old.forEach(o => { const k = o.name.trim(); (pool[k] = pool[k] || []).push(o); });
+  const next = names.map((nm, i) => {
+    const prev = (pool[nm] || []).shift();
+    if(prev) return {id: prev.id, name: nm, phone: prev.phone || ''};
+    return {id: 'm' + Date.now().toString(36) + i + Math.random().toString(36).slice(2, 4), name: nm, phone: ''};
   });
+  const nextIds = next.map(m => m.id);
+  const lost = old.filter(o => nextIds.indexOf(o.id) === -1).map(o => ({
+    name: o.name,
+    months: Object.keys(state.pay || {}).filter(k => (state.pay[k] || []).indexOf(o.id) > -1).length
+  })).filter(x => x.months > 0);
+  if(lost.length){
+    const list = lost.map(x => x.name + ' (' + x.months + ' شهر)').join('، ');
+    if(!confirm('هاد الأعضاء عندهم خلاص مسجل: ' + list + '.\nإلا كملتي غادي يتحيدو من اللائحة و الخلاص ديالهم ما غاديش يتحسب. كمل؟')) return;
+  }
+  state.s.members = next;
   state.s.amount = amt;
   state.s.name = $('sName').value.trim();
   state.s.start = $('sStart').value || thisMonth();
@@ -517,3 +530,4 @@ render();
 </script>
 </body>
 </html>
+
