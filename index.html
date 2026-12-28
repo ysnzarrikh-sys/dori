@@ -303,7 +303,10 @@ function msgFor(m, mk){
   const paid = isPaid(mk, m.id);
   const turn = turnMember(mk);
   if(!paid) return 'سلام ' + m.name + ' 👋\nتذكير صغير بالجمعية ديال ' + monthLabel(mk) + ': ' + amt + '.\nملي تخلص، قول ليا و نسجلها. شكرا';
-  if(turn && turn.id === m.id) return 'سلام ' + m.name + '،\nهاد الشهر دورك ف الجمعية: ' + fmt(amount() * n()) + ' درهم. مبروك 🎉';
+  if(turn && turn.id === m.id){
+    const got = paidIds(mk).length * amount();
+    return 'سلام ' + m.name + '،\nهاد الشهر دورك ف الجمعية.\nتسجل حتى دابا ' + fmt(got) + ' درهم من ' + fmt(amount() * n()) + ' (' + paidIds(mk).length + ' من ' + n() + ' خلّصو). مبروك 🎉';
+  }
   return 'سلام ' + m.name + '،\nتسجلت المساهمة ديالك ديال ' + monthLabel(mk) + '. شكرا 🙏';
 }
 function openWA(m, mk){
@@ -369,7 +372,7 @@ function render(){
     const now = km === mk;
     return '<div class="turnrow ' + (now ? 'now' : '') + '"><span class="n">' + (k + 1) + '</span>' +
       '<span>' + esc(m.name) + '</span>' +
-      '<span class="m">' + (now ? 'هاد الشهر · ' + fmt(amount() * n()) + ' درهم' : monthLabel(km)) + '</span></div>';
+      '<span class="m">' + (now ? 'هاد الشهر · ' + fmt(collected) + ' من ' + fmt(total) + ' درهم' : monthLabel(km)) + '</span></div>';
   }).join('');
 
   $('footNote').textContent = 'المجموع كامل ' + fmt(total) + ' درهم ف الشهر. البيانات ف الهاتف ديالك، بلا كونط و بلا إنترنت.';
@@ -530,4 +533,5 @@ render();
 </script>
 </body>
 </html>
+
 
