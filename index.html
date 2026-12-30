@@ -267,9 +267,22 @@
       <button class="btn" onclick="moveMember(1)">نزل الدور</button>
     </div>
     <div class="hint">الترتيب ف اللائحة هو ترتيب الأدوار. ملي تحرك عضو، الدور كيتبدل دغيا.</div>
+    <div class="sub" style="margin-top:14px">الرسائل</div>
+    <div class="rowbtns">
+      <button class="btn" style="font-size:13px" onclick="sendMsg('start')">بداية الشهر</button>
+      <button class="btn" style="font-size:13px" onclick="sendMsg('end')">نهاية الشهر</button>
+      <button class="btn" style="font-size:13px" onclick="sendMsg('turn')">الدور</button>
+    </div>
+    <div class="sub" style="margin-top:14px">رابط العضو (كيشوف غير المعطيات ديالو)</div>
+    <div class="rowbtns">
+      <button class="btn" style="font-size:13px" onclick="copyMemberLink(editingMemberId)">نسخ الرابط</button>
+      <button class="btn" style="font-size:13px" onclick="sendMemberLink(editingMemberId)">صيفط الرابط ف واتساب</button>
+    </div>
     <div style="height:6px"></div>
   </div>
 </div>
+
+<div id="memberView" style="display:none"></div>
 
 <div class="toast" id="toast"><div id="toastTxt"></div></div>
 <script>
@@ -289,7 +302,8 @@ function load(){
   }catch(e){}
   return {s:{name:'', amount:1000, start:thisMonth(), members:[]}, pay:{}, amt:{}};
 }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){ toast('ما قدرتش نسجل. المساحة عامرة ف الهاتف.'); } }
+function save(){
+  if(memberView) return; try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){ toast('ما قدرتش نسجل. المساحة عامرة ف الهاتف.'); } }
 
 function iso(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
 function thisMonth(){ return iso(new Date()).slice(0,7); }
@@ -360,6 +374,82 @@ function msgFor(m, mk){
   }
   return 'سلام ' + m.name + '،\nتسجلت المساهمة ديالك ديال ' + monthLabel(mk) + '. شكرا 🙏';
 }
+function msgPay(m, mk){
+  const amt = fmt(amountFor(mk)) + ' درهم';
+  if(isPaid(mk, m.id)) return 'سلام ' + m.name + '\nكنتمنى تكون بيخير\nتسجلت المساهمة ديالك ديال شهر ' + monthLabel(mk) + ': ' + amt + '\nشكرا 🙏';
+  return 'سلام ' + m.name + '\nكنتمنى تكون بيخير\nتذكير بالمساهمة ديال شهر ' + monthLabel(mk) + ': ' + amt + '\nمني تخلص سيفط لي مساج نسجلك\nشكرا';
+}
+function msgEnd(m, mk){
+  const amt = fmt(amountFor(mk)) + ' درهم';
+  if(isPaid(mk, m.id)) return 'سلام ' + m.name + '\nكنتمنى تكون بيخير\nشهر ' + monthLabel(mk) + ' تسجل كامل عندك، شكرا 🙏';
+  return 'سلام ' + m.name + '\nكنتمنى تكون بيخير\nباقي عليك ' + amt + ' ديال شهر ' + monthLabel(mk) + '\nإلا خلصتي و ما تسجلتش، سيفط لي مساج و نسجلها\nشكرا';
+}
+function msgTurn(m, mk){
+  const turn = turnMember(mk);
+  if(!(turn && turn.id === m.id)){
+    const next = nextTurnMonth(m.id);
+    return 'سلام ' + m.name + '\nكنتمنى تكون بيخير\nدورك ف الجمعية جا ف ' + monthLabel(next || mk) + '\nكنعيط ليك قبل باش توجد\nشكرا';
+  }
+  const got = paidIds(mk).length * amountFor(mk);
+  return 'سلام ' + m.name + '\nكنتمنى تكون بيخير\nهاد الشهر دورك ف الجمعية\nتسجل حتى دابا ' + fmt(got) + ' درهم من ' + fmt(amountFor(mk) * n()) + ' (' + paidIds(mk).length + ' من ' + n() + ' خلّصو)\nمبروك 🎉';
+}
+function sendMsg(kind, id){
+  if(memberView) return false;
+  const m = memberById(id || editingMemberId);
+  if(!m) return false;
+  if(!m.phone){ openMember(m.id); toast('زيد النمرة باش تصيفط الرسالة'); return false; }
+  const mk = (view && monthsBetween(state.s.start, view) >= 0) ? view : thisMonth();
+  const txt = kind === 'end' ? msgEnd(m, mk) : kind === 'turn' ? msgTurn(m, mk) : msgPay(m, mk);
+  window.open('https://wa.me/' + waPhone(m.phone) + '?text=' + encodeURIComponent(txt), '_blank');
+  return true;
+}
+
+/* ---------- رابط العضو: معطياتو بوحدو، بلا تبديل ---------- */
+function memberToken(id){
+  let h = 2166136261;
+  const s = String(id == null ? '' : id);
+  for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(36).padStart(7, '0').slice(0, 8);
+}
+function b64url(str){
+  try{ return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }catch(e){ return ''; }
+}
+function unb64url(t){
+  try{
+    let s = String(t).replace(/-/g, '+').replace(/_/g, '/');
+    while(s.length % 4) s += '=';
+    return decodeURIComponent(escape(atob(s)));
+  }catch(e){ return ''; }
+}
+function memberSnapshot(m){
+  const mk = (view && monthsBetween(state.s.start, view) >= 0) ? view : thisMonth();
+  const paidMonths = Object.keys(state.pay || {}).filter(k => (state.pay[k] || []).indexOf(m.id) > -1).sort();
+  return {
+    v: 1, t: memberToken(m.id), n: m.name, a: assocTitle(),
+    c: thisMonth(), cur: mk, amt: amountFor(mk),
+    paid: paidMonths.map(k => ({k: k, a: amountFor(k)})),
+    turn: nextTurnMonth(m.id), gen: iso(new Date())
+  };
+}
+function memberLink(m){
+  return location.origin + location.pathname + '#m=' + b64url(JSON.stringify(memberSnapshot(m)));
+}
+function copyMemberLink(id){
+  const m = memberById(id || editingMemberId);
+  if(!m) return false;
+  copyText(memberLink(m)).then(() => toast('تنسخ الرابط. صيفطو للعضو.'));
+  return true;
+}
+function sendMemberLink(id){
+  const m = memberById(id || editingMemberId);
+  if(!m) return false;
+  if(!m.phone){ toast('زيد النمرة باش تصيفط الرابط'); return false; }
+  const nm = cleanName(state.s.name);
+  const txt = 'سلام ' + m.name + '\nهاد الرابط ديالك' + (nm ? ' ف ' + nm : '') + '، فيه غير المعطيات ديالك:\n' + memberLink(m);
+  window.open('https://wa.me/' + waPhone(m.phone) + '?text=' + encodeURIComponent(txt), '_blank');
+  return true;
+}
+
 function waUrl(m, mk){ return 'https://wa.me/' + waPhone(m.phone) + '?text=' + encodeURIComponent(msgFor(m, mk)); }
 
 /* الدور الجاي ديال عضو: الشهر اللي غادي ياخد فيه، من بعد الشهر اللي كتشوف دابا */
@@ -423,6 +513,53 @@ function openWA(m, mk){
 }
 
 /* ---------- العرض ---------- */
+let memberView = null;
+function startMember(){
+  const h = String(location.hash || '');
+  const i = h.indexOf('#m=');
+  if(i < 0) return false;
+  const raw = unb64url(h.slice(i + 3));
+  if(!raw) return false;
+  let p = null;
+  try{ p = JSON.parse(raw); }catch(e){ return false; }
+  if(!p || p.v !== 1 || !p.n) return false;
+  memberView = p;
+  return true;
+}
+function memberHTML(p){
+  const paidNow = (p.paid || []).some(x => x.k === p.cur);
+  const rows = (p.paid || []).map(x => '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span>' + esc(monthLabel(x.k)) + '</span><span style="font-weight:700">' + fmt(x.a) + ' درهم</span></div>').join('');
+  const total = (p.paid || []).reduce((s, x) => s + (Number(x.a) || 0), 0);
+  return '<div style="max-width:520px;margin:0 auto;padding:20px 16px 48px">' +
+    '<div style="text-align:center;color:var(--teal);font-weight:800;font-size:15px;letter-spacing:.5px">دوري</div>' +
+    '<div style="text-align:center;color:var(--muted);font-size:13px;margin-top:2px">' + esc(p.a) + '</div>' +
+    '<div style="background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:16px;box-shadow:var(--shadow)">' +
+      '<div style="font-size:20px;font-weight:800">سلام ' + esc(p.n) + '</div>' +
+      '<div style="color:var(--muted);font-size:13px;margin-top:6px">حالة شهر ' + esc(monthLabel(p.cur)) + '</div>' +
+      '<div style="font-size:30px;font-weight:800;margin-top:6px;color:' + (paidNow ? 'var(--ok)' : 'var(--warn)') + '">' + (paidNow ? 'خلّصتي ✓' : 'ما خلّصتيش') + '</div>' +
+      '<div style="color:var(--muted);font-size:14px;margin-top:4px">' + fmt(p.amt) + ' درهم ف الشهر</div>' +
+    '</div>' +
+    '<div style="background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:12px">' +
+      '<div style="font-weight:800;font-size:15px">الشهور اللي خلّصتي فيهم</div>' +
+      (rows || '<div style="color:var(--muted);font-size:14px;margin-top:8px">مازال ما تسجل حتى شهر</div>') +
+      (rows ? '<div style="display:flex;justify-content:space-between;padding-top:10px;font-weight:800"><span>المجموع</span><span>' + fmt(total) + ' درهم</span></div>' : '') +
+    '</div>' +
+    '<div style="background:var(--mint);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:12px">' +
+      '<div style="color:var(--muted);font-size:13px">دورك باش تاخد الفلوس</div>' +
+      '<div style="font-size:19px;font-weight:800;margin-top:4px">' + (p.turn ? esc(monthLabel(p.turn)) : '—') + '</div>' +
+    '</div>' +
+    '<div style="color:var(--muted);font-size:12px;margin-top:16px;line-height:1.7">هاد الرابط خاصك وحدك. كيبان غير المعطيات ديالك، و ما كيسمحش بأي تبديل. آخر تحديث: ' + esc(p.gen || '') + '</div>' +
+  '</div>';
+}
+function renderMember(){
+  if(!memberView) return;
+  const box = document.getElementById('memberView');
+  if(box){ box.innerHTML = memberHTML(memberView); box.style.display = ''; }
+  const main = document.getElementById('main');
+  if(main) main.style.display = 'none';
+  document.body.className = (document.body.className || '') + ' member-mode';
+}
+
 function render(){
   if(!view || view < state.s.start) view = state.s.start;
   if(!n()){
@@ -513,6 +650,7 @@ function openMember(id, mk){
 }
 function closeMember(){ $('memberSheet').classList.remove('on'); editingMemberId = null; }
 function savePhone(){
+  if(memberView) return;
   const m = memberById(editingMemberId);
   if(!m) return false;
   const raw = $('mPhone') ? $('mPhone').value : '';
@@ -541,6 +679,7 @@ function pickContact(){
   }).catch(() => { toast('ما تسماحش لجهات الاتصال. كتب النمرة بيدك.'); return false; });
 }
 function moveMember(dir){
+  if(memberView) return false;
   const list = members();
   const i = list.map(m => m.id).indexOf(editingMemberId);
   if(i < 0) return false;
@@ -556,6 +695,7 @@ function moveMember(dir){
 }
 
 function togglePaid(id){
+  if(memberView) return;
   const mk = view;
   const arr = state.pay[mk] || [];
   const k = arr.indexOf(id);
@@ -652,6 +792,7 @@ function closeSetup(){ $('setupSheet').classList.remove('on'); }
 function openSettings(){ openSetup(false); }
 
 function saveSetup(){
+  if(memberView) return;
   const amt = Number(String($('sAmount').value).replace(/[^\d.]/g, ''));
   const rows = $('sMembers').value.split('\n').map(x => x.trim()).filter(Boolean).map(line => {
     const hit = line.match(/(\+?\d[\d\s().-]{6,})$/);
@@ -761,6 +902,7 @@ function parseBackup(txt){
     data:{s:{name:String(s.name || '').trim(), owner:String(s.owner || '').trim(), amount:amt, start:start, members:members}, pay:pay, amt:amtMap}};
 }
 function doRestore(){
+  if(memberView) return;
   const r = parseBackup($('bkText') ? $('bkText').value : '');
   if(!r.ok){ toast(r.msg); return false; }
   const d = r.data;
@@ -778,6 +920,7 @@ function doRestore(){
   return true;
 }
 function wipeAll(){
+  if(memberView) return;
   if(!confirm('تحيّد الجمعية و كلشي؟ ما غاديش ترجع.')) return;
   state = {s:{name:'', amount:1000, start:thisMonth(), members:[]}, pay:{}, amt:{}};
   save(); closeSetup(); view = null; render(); toast('تحيّد كلشي');
@@ -807,8 +950,8 @@ if(new URLSearchParams(location.search).has('demo') && !n()){
   save();
 }
 
-view = thisMonth();
-render();
+if(startMember()){ renderMember(); }
+else { view = thisMonth(); render(); }
 </script>
 </body>
 </html>
