@@ -143,7 +143,7 @@
         <small id="topSub">الجمعية بلا دفتر</small>
       </div>
     </div>
-    <button class="iconbtn" onclick="openSettings()" aria-label="الإعدادات">
+    <button type="button" class="iconbtn" onclick="openSettings()" aria-label="الإعدادات">
       <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
         <circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06A2 2 0 1 1 4.17 16.9l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06A2 2 0 1 1 7.1 4.17l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/>
       </svg>
@@ -175,11 +175,11 @@
     </div>
 
     <div class="monthbar">
-      <button class="nav" id="prevBtn" onclick="shiftMonth(-1)" aria-label="الشهر اللي فات">
+      <button type="button" class="nav" id="prevBtn" onclick="shiftMonth(-1)" aria-label="الشهر اللي فات">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
       </button>
       <div class="label"><span id="mSub">الجولة</span><b id="mLabel">—</b></div>
-      <button class="nav" id="nextBtn" onclick="shiftMonth(1)" aria-label="الشهر الجاي">
+      <button type="button" class="nav" id="nextBtn" onclick="shiftMonth(1)" aria-label="الشهر الجاي">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>
       </button>
     </div>
@@ -196,11 +196,11 @@
 
 <div class="bar">
   <div class="in">
-    <button class="btn pri" onclick="remindAll()">
+    <button type="button" class="btn pri" onclick="remindAll()">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-1.7-.1a12 12 0 0 1-5.5-4.8c-.4-.7-.7-1.5-.6-2.1 0-.5.4-1.1.7-1.4.2-.2.4-.2.6-.2h.5c.2 0 .4 0 .5.4l.7 1.6c.1.2 0 .4-.1.5l-.4.5c-.1.2-.2.3 0 .5.5.9 1.6 2 2.5 2.4.2.1.4.1.5-.1l.6-.7c.1-.2.3-.2.5-.1l1.6.8c.2.1.3.2.3.3 0 .2 0 .8-.2 1.1Z"/></svg>
       تذكير اللي ما خلّصوش
     </button>
-    <button class="btn" onclick="copySummary()">نسخ اللائحة</button>
+    <button type="button" class="btn" onclick="copySummary()">نسخ اللائحة</button>
   </div>
 </div>
 
@@ -230,21 +230,21 @@
       <input class="inp" id="nPhone" type="tel" inputmode="tel" dir="ltr" style="text-align:left" placeholder="06 12 34 56 78" autocomplete="off" oninput="checkPhoneField('nPhone')">
     </label>
     <div class="rowbtns" style="margin-top:0">
-      <button class="btn" id="nContacts" style="font-size:13px" onclick="pickFromContacts('nPhone')">من جهات الاتصال</button>
-      <button class="btn" style="font-size:13px" onclick="pastePhone('nPhone')">لصق</button>
+      <button type="button" class="btn" id="nContacts" style="font-size:13px" onclick="pickFromContacts('nPhone', null, event)">من جهات الاتصال</button>
+      <button type="button" class="btn" style="font-size:13px" onclick="pastePhone('nPhone', null, event)">لصق</button>
     </div>
     <div class="hint" id="nPhoneNote"></div>
-    <button class="submit" onclick="addMemberFromForm()">زيد العضو</button>
+    <button type="button" class="submit" onclick="addMemberFromForm()">زيد العضو</button>
     <label class="f" style="margin-top:14px"><span>ولا كتبهم سطر بسطر (الترتيب هو ترتيب الأدوار)</span>
       <textarea class="inp" id="sMembers" placeholder="سعيد 0612345678&#10;خديجة 0655443322&#10;مصطفى&#10;نعيمة"></textarea>
     </label>
     <div class="hint">من 2 ل 40 عضو. الترتيب هو ترتيب الأدوار. تقدر تكتب النمرة حدى السمية (سعيد 0612345678) ولا تزيدها من بعد من اللائحة.</div>
     <div class="hint" id="amtHint" style="display:none">إلا بدلتي المبلغ الشهري، كيتطبق من هاد الشهر و الشهور اللي فاتو كتبقى بالمبلغ اللي كان فيها.</div>
-    <button class="submit" onclick="saveSetup()">سجّل الجمعية</button>
+    <button type="button" class="submit" onclick="saveSetup()">سجّل الجمعية</button>
     <div class="rowbtns" id="setupExtra" style="display:none">
-      <button class="btn" onclick="copyBackup()">نسخة احتياطية</button>
-      <button class="btn" onclick="openRestore()">رجّع من نسخة</button>
-      <button class="btn" onclick="wipeAll()" style="color:var(--red)">حيّد الجمعية</button>
+      <button type="button" class="btn" onclick="copyBackup()">نسخة احتياطية</button>
+      <button type="button" class="btn" onclick="openRestore()">رجّع من نسخة</button>
+      <button type="button" class="btn" onclick="wipeAll()" style="color:var(--red)">حيّد الجمعية</button>
     </div>
     <div id="restoreBox" style="display:none">
       <label class="f"><span>لصق النسخة هنا</span>
@@ -253,7 +253,7 @@
       <label class="f"><span>ولا اختار ملف النسخة</span>
         <input class="inp" id="bkFile" type="file" accept=".json,application/json" style="font-size:13px;padding:12px" onchange="readBackupFile()">
       </label>
-      <button class="submit" onclick="doRestore()">رجّع الجمعية من النسخة</button>
+      <button type="button" class="submit" onclick="doRestore()">رجّع الجمعية من النسخة</button>
     </div>
     <div style="height:6px"></div>
   </div>
@@ -274,26 +274,26 @@
       <input class="inp" id="mPhone" type="tel" inputmode="tel" dir="ltr" style="text-align:left" placeholder="06 12 34 56 78" autocomplete="off" oninput="checkPhoneField('mPhone')">
     </label>
     <div class="rowbtns" style="margin-top:0;margin-bottom:10px">
-      <button class="btn" id="mContactsBtn" style="font-size:13px" onclick="pickFromContacts('mPhone', savePhone)">من جهات الاتصال</button>
-      <button class="btn" style="font-size:13px" onclick="pastePhone('mPhone', savePhone)">لصق</button>
+      <button type="button" class="btn" id="mContactsBtn" style="font-size:13px" onclick="pickFromContacts('mPhone', savePhone, event)">من جهات الاتصال</button>
+      <button type="button" class="btn" style="font-size:13px" onclick="pastePhone('mPhone', savePhone, event)">لصق</button>
     </div>
     <div class="hint" id="mPhoneNote"></div>
-    <button class="submit" onclick="savePhone()">سجّل النمرة</button>
+    <button type="button" class="submit" onclick="savePhone()">سجّل النمرة</button>
     <div class="rowbtns">
-      <button class="btn" onclick="moveMember(-1)">طلع الدور</button>
-      <button class="btn" onclick="moveMember(1)">نزل الدور</button>
+      <button type="button" class="btn" onclick="moveMember(-1)">طلع الدور</button>
+      <button type="button" class="btn" onclick="moveMember(1)">نزل الدور</button>
     </div>
     <div class="hint">الترتيب ف اللائحة هو ترتيب الأدوار. ملي تحرك عضو، الدور كيتبدل دغيا.</div>
     <div class="sub" style="margin-top:14px">الرسائل</div>
     <div class="rowbtns">
-      <button class="btn" style="font-size:13px" onclick="sendMsg('start')">بداية الشهر</button>
-      <button class="btn" style="font-size:13px" onclick="sendMsg('end')">نهاية الشهر</button>
-      <button class="btn" style="font-size:13px" onclick="sendMsg('turn')">الدور</button>
+      <button type="button" class="btn" style="font-size:13px" onclick="sendMsg('start')">بداية الشهر</button>
+      <button type="button" class="btn" style="font-size:13px" onclick="sendMsg('end')">نهاية الشهر</button>
+      <button type="button" class="btn" style="font-size:13px" onclick="sendMsg('turn')">الدور</button>
     </div>
     <div class="sub" style="margin-top:14px">رابط العضو (كيشوف غير المعطيات ديالو)</div>
     <div class="rowbtns">
-      <button class="btn" style="font-size:13px" onclick="copyMemberLink(editingMemberId)">نسخ الرابط</button>
-      <button class="btn" style="font-size:13px" onclick="sendMemberLink(editingMemberId)">صيفط الرابط ف واتساب</button>
+      <button type="button" class="btn" style="font-size:13px" onclick="copyMemberLink(editingMemberId)">نسخ الرابط</button>
+      <button type="button" class="btn" style="font-size:13px" onclick="sendMemberLink(editingMemberId)">صيفط الرابط ف واتساب</button>
     </div>
     <div style="height:6px"></div>
   </div>
@@ -507,10 +507,10 @@ function openJoinSheet(ids){
     '<div class="sub">صيفط لكل عضو جديد رسالة كتعرفو بالجمعية و بدورو. تقدر ترجع ليها من اللائحة من بعد.</div>' +
     '<div class="list">' + list.map(m => '<div class="mem"><div class="av">' + esc(m.name.trim().charAt(0) || '?') + '</div>' +
       '<div class="who"><div class="nm">' + esc(m.name) + '</div><div class="st">' + (m.phone ? esc(m.phone) : 'بلا نمرة، زيدها من اللائحة') + '</div></div>' +
-      '<div class="acts"><button class="wa" onclick="sendJoin(\'' + m.id + '\')" aria-label="واتساب">' +
+      '<div class="acts"><button type="button" class="wa" onclick="sendJoin(\'' + m.id + '\')" aria-label="واتساب">' +
       '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-1.7-.1a12 12 0 0 1-5.5-4.8c-.4-.7-.7-1.5-.6-2.1 0-.5.4-1.1.7-1.4.2-.2.4-.2.6-.2h.5c.2 0 .4 0 .5.4l.7 1.6c.1.2 0 .4-.1.5l-.4.5c-.1.2-.2.3 0 .5.5.9 1.6 2 2.5 2.4.2.1.4.1.5-.1l.6-.7c.1-.2.3-.2.5-.1l1.6.8c.2.1.3.2.3.3 0 .2 0 .8-.2 1.1Z"/></svg></button></div></div>').join('') +
-    '</div><div class="rowbtns"><button class="btn" onclick="copyJoinAll()">نسخ الرسائل كاملة</button>' +
-    '<button class="btn" onclick="closeJoin()">سدّ</button></div><div style="height:6px"></div>';
+    '</div><div class="rowbtns"><button type="button" class="btn" onclick="copyJoinAll()">نسخ الرسائل كاملة</button>' +
+    '<button type="button" class="btn" onclick="closeJoin()">سدّ</button></div><div style="height:6px"></div>';
   $('joinBody').innerHTML = html;
   $('joinSheet').classList.add('on');
 }
@@ -614,13 +614,13 @@ function render(){
       '<div class="st">' + (p ? '<span class="ok">خلّص ✓</span>' : '<span class="no">ما خلّصش</span>') +
       (t ? '<span class="turn">· دورو هاد الشهر</span>' : '') + '</div></div>' +
       '<div class="acts">' +
-      '<button class="wa" onclick="sendJoin(\'' + m.id + '\')" aria-label="رسالة الانضمام" title="رسالة الانضمام">' +
-        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>' +
+      '<button type="button" class="wa" onclick="sendJoin(\'' + m.id + '\')" aria-label="رسالة الانضمام ف واتساب" title="رسالة الانضمام ف واتساب">' +
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9 22 2z"/></svg>' +
       '</button>' +
-      '<button class="wa" onclick="openWA(memberById(\'' + m.id + '\'),\'' + mk + '\')" aria-label="واتساب">' +
+      '<button type="button" class="wa" onclick="openWA(memberById(\'' + m.id + '\'),\'' + mk + '\')" aria-label="واتساب">' +
         '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-1.7-.1a12 12 0 0 1-5.5-4.8c-.4-.7-.7-1.5-.6-2.1 0-.5.4-1.1.7-1.4.2-.2.4-.2.6-.2h.5c.2 0 .4 0 .5.4l.7 1.6c.1.2 0 .4-.1.5l-.4.5c-.1.2-.2.3 0 .5.5.9 1.6 2 2.5 2.4.2.1.4.1.5-.1l.6-.7c.1-.2.3-.2.5-.1l1.6.8c.2.1.3.2.3.3 0 .2 0 .8-.2 1.1Z"/></svg>' +
       '</button>' +
-      '<button class="tick ' + (p ? 'on' : '') + '" onclick="togglePaid(\'' + m.id + '\')" aria-label="خلّص">' +
+      '<button type="button" class="tick ' + (p ? 'on' : '') + '" onclick="togglePaid(\'' + m.id + '\')" aria-label="خلّص">' +
         '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>' +
       '</button></div></div>';
   }).join('');
@@ -706,7 +706,8 @@ function contactErrorText(err){
   };
   return (map[n] || 'ما قدرتش نجيب النمرة من جهات الاتصال') + ' (' + n + (m ? ': ' + String(m).slice(0, 70) : '') + ')';
 }
-function pickFromContacts(inputId, after){
+function pickFromContacts(inputId, after, ev){
+  if(ev && ev.preventDefault){ ev.preventDefault(); ev.stopPropagation(); }
   const why = contactsWhy();
   if(why){ phoneNote(inputId, why); toast(why); return Promise.resolve(false); }
   return navigator.contacts.select(['tel'], {multiple:false}).then(res => {
@@ -722,7 +723,8 @@ function pickFromContacts(inputId, after){
     return false;
   });
 }
-function pastePhone(inputId, after){
+function pastePhone(inputId, after, ev){
+  if(ev && ev.preventDefault){ ev.preventDefault(); ev.stopPropagation(); }
   if(!(navigator.clipboard && typeof navigator.clipboard.readText === 'function')){
     const msg = 'هاد المتصفح ما كيسمحش بقراية الحافظة. لصق بيدك ف الخانة';
     phoneNote(inputId, msg); toast(msg); return Promise.resolve(false);
@@ -826,9 +828,9 @@ function openRemindSheet(unpaid, mk){
     '<div class="list">' +
     unpaid.map(m => '<div class="mem"><div class="av">' + esc(m.name.trim().charAt(0) || '?') + '</div>' +
       '<div class="who"><div class="nm">' + esc(m.name) + '</div><div class="st">' + (m.phone ? esc(m.phone) : 'بلا نمرة') + '</div></div>' +
-      '<div class="acts"><button class="wa" onclick="openWA(memberById(\'' + m.id + '\'),\'' + mk + '\')">' +
+      '<div class="acts"><button type="button" class="wa" onclick="openWA(memberById(\'' + m.id + '\'),\'' + mk + '\')">' +
       '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-1.7-.1a12 12 0 0 1-5.5-4.8c-.4-.7-.7-1.5-.6-2.1 0-.5.4-1.1.7-1.4.2-.2.4-.2.6-.2h.5c.2 0 .4 0 .5.4l.7 1.6c.1.2 0 .4-.1.5l-.4.5c-.1.2-.2.3 0 .5.5.9 1.6 2 2.5 2.4.2.1.4.1.5-.1l.6-.7c.1-.2.3-.2.5-.1l1.6.8c.2.1.3.2.3.3 0 .2 0 .8-.2 1.1Z"/></svg></button></div></div>').join('') +
-    '</div><div class="rowbtns"><button class="btn" onclick="copyAllReminders()">نسخ الرسائل كاملة</button></div><div style="height:6px"></div>';
+    '</div><div class="rowbtns"><button type="button" class="btn" onclick="copyAllReminders()">نسخ الرسائل كاملة</button></div><div style="height:6px"></div>';
   let sh = document.getElementById('remindSheet');
   if(!sh){
     sh = document.createElement('div');
