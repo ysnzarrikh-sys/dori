@@ -609,7 +609,7 @@ function render(){
   $('members').innerHTML = members().map(m => {
     const p = isPaid(mk, m.id), t = turn && turn.id === m.id;
     return '<div class="mem ' + (p ? 'paid' : '') + '">' +
-      '<div class="av">' + esc(m.name.trim().charAt(0) || '?') + '</div>' +
+      '<button type="button" class="av" style="border:0;padding:0;cursor:pointer" onclick="openMember(\'' + m.id + '\')" aria-label="بطاقة العضو">' + esc(m.name.trim().charAt(0) || '?') + '</button>' +
       '<div class="who" style="cursor:pointer" onclick="openMember(\'' + m.id + '\')"><div class="nm">' + esc(m.name) + '</div>' +
       '<div class="st">' + (p ? '<span class="ok">خلّص ✓</span>' : '<span class="no">ما خلّصش</span>') +
       (t ? '<span class="turn">· دورو هاد الشهر</span>' : '') + '</div></div>' +
