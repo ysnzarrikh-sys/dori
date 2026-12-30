@@ -337,24 +337,23 @@ function monthOfCycle(memberIndex, mk){
 /* ---------- الرسائل ---------- */
 function msgFor(m, mk){
   const monthAmt = amountFor(mk);
-  const amt = fmt(monthAmt) + ' درهم';
   const paid = isPaid(mk, m.id);
   const turn = turnMember(mk);
-  if(!paid) return 'سلام ' + m.name + ' 👋\nتذكير صغير بالجمعية ديال ' + monthLabel(mk) + ': ' + amt + '.\nملي تخلص، قول ليا و نسجلها. شكرا';
+  if(!paid) return 'سلام ' + m.name + '\nكنتمنى تكون بيخير\nتذكير بالقرعة ديال شهر ' + monthLabel(mk) + '\nمني تخلص سيفط لي مساج نسجلك\nشكرا';
   if(turn && turn.id === m.id){
     const got = paidIds(mk).length * monthAmt;
     return 'سلام ' + m.name + '،\nهاد الشهر دورك ف الجمعية.\nتسجل حتى دابا ' + fmt(got) + ' درهم من ' + fmt(monthAmt * n()) + ' (' + paidIds(mk).length + ' من ' + n() + ' خلّصو). مبروك 🎉';
   }
   return 'سلام ' + m.name + '،\nتسجلت المساهمة ديالك ديال ' + monthLabel(mk) + '. شكرا 🙏';
 }
+function waUrl(m, mk){ return 'https://wa.me/' + waPhone(m.phone) + '?text=' + encodeURIComponent(msgFor(m, mk)); }
 function openWA(m, mk){
   if(!m.phone){
     openMember(m.id, mk);
     toast('زيد النمرة باش تصيفط واتساب');
     return;
   }
-  const url = 'https://wa.me/' + waPhone(m.phone) + '?text=' + encodeURIComponent(msgFor(m, mk));
-  window.open(url, '_blank');
+  window.open(waUrl(m, mk), '_blank');
 }
 
 /* ---------- العرض ---------- */
