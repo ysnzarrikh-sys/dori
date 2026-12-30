@@ -243,6 +243,26 @@
   </div>
 </div>
 
+<div class="sheet" id="memberSheet">
+  <div class="bd" onclick="closeMember()"></div>
+  <div class="pn">
+    <div class="grab"></div>
+    <h2 id="mTitle">العضو</h2>
+    <div class="sub" id="mSub">النمرة ديال واتساب و الترتيب ف الأدوار</div>
+    <label class="f"><span>نمرة واتساب (06 ولا 07، ولا +212)</span>
+      <input class="inp" id="mPhone" type="tel" inputmode="tel" dir="ltr" style="text-align:left" placeholder="06 12 34 56 78" autocomplete="off">
+    </label>
+    <button class="btn" id="mContactsBtn" style="display:none;margin-bottom:10px" onclick="pickContact()">من جهات الاتصال</button>
+    <button class="submit" onclick="savePhone()">سجّل النمرة</button>
+    <div class="rowbtns">
+      <button class="btn" onclick="moveMember(-1)">طلع الدور</button>
+      <button class="btn" onclick="moveMember(1)">نزل الدور</button>
+    </div>
+    <div class="hint">الترتيب ف اللائحة هو ترتيب الأدوار. ملي تحرك عضو، الدور كيتبدل دغيا.</div>
+    <div style="height:6px"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast"><div id="toastTxt"></div></div>
 <script>
 /* دوري — تنظيم الجمعية. كلشي محلي ف الهاتف. */
@@ -329,10 +349,9 @@ function msgFor(m, mk){
 }
 function openWA(m, mk){
   if(!m.phone){
-    const p = prompt('نمرة واتساب ديال ' + m.name + ' (مثلا 06 12 34 56 78)');
-    if(!p) return;
-    m.phone = p.trim();
-    save();
+    openMember(m.id, mk);
+    toast('زيد النمرة باش تصيفط واتساب');
+    return;
   }
   const url = 'https://wa.me/' + waPhone(m.phone) + '?text=' + encodeURIComponent(msgFor(m, mk));
   window.open(url, '_blank');
@@ -366,13 +385,13 @@ function render(){
   $('mLabel').textContent = monthLabel(mk);
   $('mSub').textContent = i < 0 ? 'ما بداتش' : 'الجولة ' + (Math.floor(i / n()) + 1) + ' · الشهر ' + ((i % n()) + 1) + ' من ' + n();
   $('prevBtn').disabled = (mk <= state.s.start);
-  $('memCount').textContent = n() + ' أعضاء';
+  $('memCount').textContent = n() + ' أعضاء · دوز على السمية';
 
   $('members').innerHTML = members().map(m => {
     const p = isPaid(mk, m.id), t = turn && turn.id === m.id;
     return '<div class="mem ' + (p ? 'paid' : '') + '">' +
       '<div class="av">' + esc(m.name.trim().charAt(0) || '?') + '</div>' +
-      '<div class="who"><div class="nm">' + esc(m.name) + '</div>' +
+      '<div class="who" style="cursor:pointer" onclick="openMember(\'' + m.id + '\')"><div class="nm">' + esc(m.name) + '</div>' +
       '<div class="st">' + (p ? '<span class="ok">خلّص ✓</span>' : '<span class="no">ما خلّصش</span>') +
       (t ? '<span class="turn">· دورو هاد الشهر</span>' : '') + '</div></div>' +
       '<div class="acts">' +
@@ -398,6 +417,75 @@ function render(){
 }
 
 function memberById(id){ return members().filter(m => m.id === id)[0]; }
+
+/* النمرة المغربية: 06/07 + 8 أرقام، ولا +212 و من بعدها 9 أرقام كتبدا بـ6 ولا 7 */
+function normalizePhone(raw){
+  let d = String(raw == null ? '' : raw).replace(/\D/g, '');
+  if(!d) return {ok:false, msg: /[a-z]/i.test(String(raw)) ? 'النمرة فيها حروف. كتب غير الأرقام' : 'كتب النمرة قبل ما تسجل'};
+  if(d.indexOf('00') === 0) d = d.slice(2);
+  let nat = d;
+  if(nat.indexOf('212') === 0) nat = nat.slice(3);
+  else if(nat.charAt(0) === '0') nat = nat.slice(1);
+  if(nat.length !== 9) return {ok:false, msg:'النمرة ناقصة ولا زايدة: خاصها 9 أرقام من بعد 212 (بحال 6 12 34 56 78)'};
+  if(!/^[67]/.test(nat)) return {ok:false, msg:'نمرة الهاتف خاصها تبدا بـ6 ولا 7 (06 ولا 07)'};
+  return {ok:true, value:'0' + nat};
+}
+
+let editingMemberId = null;
+function openMember(id, mk){
+  const m = memberById(id);
+  if(!m) return;
+  editingMemberId = id;
+  $('mTitle').textContent = m.name;
+  $('mSub').textContent = 'النمرة ديال واتساب و الترتيب ف الأدوار';
+  $('mPhone').value = m.phone || '';
+  const btn = $('mContactsBtn');
+  if(btn) btn.style.display = (navigator.contacts && typeof navigator.contacts.select === 'function') ? '' : 'none';
+  $('memberSheet').classList.add('on');
+}
+function closeMember(){ $('memberSheet').classList.remove('on'); editingMemberId = null; }
+function savePhone(){
+  const m = memberById(editingMemberId);
+  if(!m) return false;
+  const raw = $('mPhone') ? $('mPhone').value : '';
+  if(!String(raw).trim()){
+    m.phone = ''; save(); render(); toast('تحيدت النمرة ديال ' + m.name); closeMember(); return true;
+  }
+  const v = normalizePhone(raw);
+  if(!v.ok){ toast(v.msg); return false; }
+  m.phone = v.value; save(); render();
+  toast('تسجلت النمرة: ' + v.value);
+  closeMember();
+  return true;
+}
+function pickContact(){
+  const m = memberById(editingMemberId);
+  if(!m) return Promise.resolve(false);
+  if(!(navigator.contacts && typeof navigator.contacts.select === 'function')){
+    toast('المتصفح ما كيدعمش جهات الاتصال. كتب النمرة بيدك.');
+    return Promise.resolve(false);
+  }
+  return navigator.contacts.select(['tel'], {multiple:false}).then(res => {
+    const tel = (res && res[0] && res[0].tel && res[0].tel[0]) || '';
+    if(!tel){ toast('هاد الاسم ف جهات الاتصال بلا نمرة'); return false; }
+    $('mPhone').value = String(tel);
+    return savePhone();
+  }).catch(() => { toast('ما تسماحش لجهات الاتصال. كتب النمرة بيدك.'); return false; });
+}
+function moveMember(dir){
+  const list = members();
+  const i = list.map(m => m.id).indexOf(editingMemberId);
+  if(i < 0) return false;
+  const j = i + dir;
+  if(j < 0 || j >= list.length) return false;
+  const tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+  state.s.members = list;
+  save(); render();
+  const m = memberById(editingMemberId);
+  if(m){ $('mTitle').textContent = m.name; $('mSub').textContent = 'دورو دابا رقم ' + (j + 1) + ' ف اللائحة'; }
+  toast('تبدل الترتيب: ' + m.name + ' رقم ' + (j + 1));
+  return true;
+}
 
 function togglePaid(id){
   const mk = view;
@@ -559,12 +647,14 @@ function parseBackup(txt){
   })).filter(m => m.name);
   if(list.length < 2) return {ok:false, msg:'النسخة فيها أقل من جوج أعضاء.'};
   if(list.length > 40) return {ok:false, msg:'النسخة فيها كثر من 40 عضو.'};
-  const seen = {}; let fixed = 0;
+  const seen = {}; let fixed = 0, badPhones = 0;
   const members = list.map((m, i) => {
     let id = m.id;
     if(!id || seen[id]){ id = 'm' + Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5); fixed++; }
     seen[id] = 1;
-    return {id:id, name:m.name, phone:m.phone};
+    let phone = m.phone;
+    if(phone){ const v = normalizePhone(phone); if(v.ok) phone = v.value; else { phone = ''; badPhones++; } }
+    return {id:id, name:m.name, phone:phone};
   });
   const ids = members.map(m => m.id);
   const pay = {}, rawPay = (raw.pay && typeof raw.pay === 'object') ? raw.pay : {};
@@ -577,7 +667,7 @@ function parseBackup(txt){
   const amtMap = {}, rawAmt = (raw.amt && typeof raw.amt === 'object') ? raw.amt : {};
   Object.keys(rawAmt).forEach(k => { const v = Number(rawAmt[k]); if(/^\d{4}-\d{2}$/.test(k) && v > 0) amtMap[k] = v; });
   const start = /^\d{4}-\d{2}$/.test(String(s.start || '')) ? String(s.start) : thisMonth();
-  return {ok:true, fixed:fixed, months:Object.keys(pay).length,
+  return {ok:true, fixed:fixed, badPhones:badPhones, months:Object.keys(pay).length,
     data:{s:{name:String(s.name || '').trim(), amount:amt, start:start, members:members}, pay:pay, amt:amtMap}};
 }
 function doRestore(){
@@ -594,7 +684,7 @@ function doRestore(){
   if($('bkText')) $('bkText').value = '';
   $('restoreBox').style.display = 'none';
   closeSetup(); render();
-  toast('ترجعت الجمعية ✓ ' + d.s.members.length + ' عضو' + (r.fixed ? ' (تصلح ' + r.fixed + ' id)' : ''));
+  toast('ترجعت الجمعية ✓ ' + d.s.members.length + ' عضو' + (r.fixed ? ' (تصلح ' + r.fixed + ' id)' : '') + (r.badPhones ? ' · ' + r.badPhones + ' نمرة غالطة تحيدت' : ''));
   return true;
 }
 function wipeAll(){
