@@ -314,6 +314,12 @@ function waPhone(raw){
 }
 
 /* ---------- حسابات ---------- */
+function cleanName(raw){ return String(raw == null ? '' : raw).replace(/(^|\s)جمعية(\s+جمعية)+/g, '$1جمعية').replace(/\s+/g, ' ').trim(); }
+function assocTitle(){
+  const nm = cleanName(state.s.name);
+  if(!nm) return 'جمعية';
+  return /^جمعية(\s|$)/.test(nm) ? nm : 'جمعية ' + nm;
+}
 function members(){ return state.s.members || []; }
 function n(){ return members().length; }
 function amount(){ return Number(state.s.amount) || 0; }
@@ -371,7 +377,7 @@ function joinMsg(m){
   const pos = members().map(x => x.id).indexOf(m.id) + 1;
   return 'سلام ' + m.name + '\n' +
     'كنتمنى تكون بيخير\n' +
-    'أنا ' + owner + '، زادتك ف ' + (state.s.name ? 'جمعية ' + state.s.name : 'الجمعية') + '\n' +
+    'أنا ' + owner + '، ' + (cleanName(state.s.name) ? 'زادتك فـ' + cleanName(state.s.name) : 'زادتك ف الجمعية') + '\n' +
     'كل شهر ' + fmt(amountFor(mk || view || state.s.start)) + ' درهم\n' +
     'دورك رقم ' + pos + ' ف اللائحة' + (mk ? '، شهر ' + monthLabel(mk) : '') + '\n' +
     'مني تخلص سيفط لي مساج نسجلك\n' +
@@ -433,7 +439,7 @@ function render(){
   const turn = turnMember(mk);
   const left = n() - paid.length;
 
-  $('topSub').textContent = state.s.name ? state.s.name : 'الجمعية بلا دفتر';
+  $('topSub').textContent = cleanName(state.s.name) || 'الجمعية بلا دفتر';
   $('hCollected').textContent = fmt(collected);
   $('hOf').textContent = 'من ' + fmt(total) + ' درهم · ' + paid.length + ' من ' + n() + ' خلّصو';
   $('hTurn').textContent = turn ? turn.name : '—';
@@ -602,7 +608,7 @@ function copyAllReminders(){
 function summaryLines(mk){
   const paid = paidIds(mk), turn = turnMember(mk), amt = amountFor(mk);
   const lines = [];
-  lines.push('جمعية' + (state.s.name ? ' ' + state.s.name : '') + ' · ' + monthLabel(mk));
+  lines.push(assocTitle() + ' · ' + monthLabel(mk));
   lines.push('كل واحد: ' + fmt(amt) + ' درهم · المجموع: ' + fmt(amt * n()) + ' درهم');
   lines.push('تسجل: ' + fmt(paid.length * amt) + ' درهم (' + paid.length + ' من ' + n() + ' خلّصو)');
   lines.push('خلّصو (' + paid.length + '): ' + (paid.map(id => memberById(id) ? memberById(id).name : '').filter(Boolean).join('، ') || 'والو'));
