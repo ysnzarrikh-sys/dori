@@ -227,11 +227,13 @@
       <input class="inp" id="nName" placeholder="مثلا: حمزة" autocomplete="off">
     </label>
     <label class="f"><span>نمرة واتساب (اختياري)</span>
-      <div style="display:flex;gap:8px;align-items:stretch">
-        <input class="inp" id="nPhone" type="tel" inputmode="tel" dir="ltr" style="text-align:left;flex:1" placeholder="06 12 34 56 78" autocomplete="off">
-        <button class="btn" id="nContacts" style="flex:none;display:none;padding:0 12px;font-size:13px;white-space:nowrap" onclick="pickContactFor('nPhone')">من جهات الاتصال</button>
-      </div>
+      <input class="inp" id="nPhone" type="tel" inputmode="tel" dir="ltr" style="text-align:left" placeholder="06 12 34 56 78" autocomplete="off" oninput="checkPhoneField('nPhone')">
     </label>
+    <div class="rowbtns" style="margin-top:0">
+      <button class="btn" id="nContacts" style="font-size:13px" onclick="pickFromContacts('nPhone')">من جهات الاتصال</button>
+      <button class="btn" style="font-size:13px" onclick="pastePhone('nPhone')">لصق</button>
+    </div>
+    <div class="hint" id="nPhoneNote"></div>
     <button class="submit" onclick="addMemberFromForm()">زيد العضو</button>
     <label class="f" style="margin-top:14px"><span>ولا كتبهم سطر بسطر (الترتيب هو ترتيب الأدوار)</span>
       <textarea class="inp" id="sMembers" placeholder="سعيد 0612345678&#10;خديجة 0655443322&#10;مصطفى&#10;نعيمة"></textarea>
@@ -269,9 +271,13 @@
     <h2 id="mTitle">العضو</h2>
     <div class="sub" id="mSub">النمرة ديال واتساب و الترتيب ف الأدوار</div>
     <label class="f"><span>نمرة واتساب (06 ولا 07، ولا +212)</span>
-      <input class="inp" id="mPhone" type="tel" inputmode="tel" dir="ltr" style="text-align:left" placeholder="06 12 34 56 78" autocomplete="off">
+      <input class="inp" id="mPhone" type="tel" inputmode="tel" dir="ltr" style="text-align:left" placeholder="06 12 34 56 78" autocomplete="off" oninput="checkPhoneField('mPhone')">
     </label>
-    <button class="btn" id="mContactsBtn" style="display:none;margin-bottom:10px" onclick="pickContact()">من جهات الاتصال</button>
+    <div class="rowbtns" style="margin-top:0;margin-bottom:10px">
+      <button class="btn" id="mContactsBtn" style="font-size:13px" onclick="pickFromContacts('mPhone', savePhone)">من جهات الاتصال</button>
+      <button class="btn" style="font-size:13px" onclick="pastePhone('mPhone', savePhone)">لصق</button>
+    </div>
+    <div class="hint" id="mPhoneNote"></div>
     <button class="submit" onclick="savePhone()">سجّل النمرة</button>
     <div class="rowbtns">
       <button class="btn" onclick="moveMember(-1)">طلع الدور</button>
@@ -656,7 +662,8 @@ function openMember(id, mk){
   $('mSub').textContent = 'النمرة ديال واتساب و الترتيب ف الأدوار';
   $('mPhone').value = m.phone || '';
   const btn = $('mContactsBtn');
-  if(btn) btn.style.display = (navigator.contacts && typeof navigator.contacts.select === 'function') ? '' : 'none';
+  if(btn) btn.style.display = '';
+  phoneNote('mPhone', '');
   $('memberSheet').classList.add('on');
 }
 function closeMember(){ $('memberSheet').classList.remove('on'); editingMemberId = null; }
@@ -675,24 +682,78 @@ function savePhone(){
   closeMember();
   return true;
 }
-function pickContactInto(inputId, after){
-  if(!(navigator.contacts && typeof navigator.contacts.select === 'function')){
-    toast('المتصفح ما كيدعمش جهات الاتصال. كتب النمرة بيدك.');
-    return Promise.resolve(false);
-  }
+function phoneNote(inputId, msg, ok){
+  const el = $(inputId + 'Note');
+  if(!el) return;
+  el.textContent = msg || '';
+  el.style.color = ok ? 'var(--ok)' : 'var(--warn)';
+}
+function contactsWhy(){
+  if(typeof window !== 'undefined' && window.isSecureContext === false) return 'الرابط خاصو HTTPS باش يخدم منتقي جهات الاتصال';
+  if(!navigator.contacts || typeof navigator.contacts.select !== 'function') return 'هاد المتصفح ما كيدعمش منتقي جهات الاتصال';
+  return '';
+}
+function contactErrorText(err){
+  const n = (err && err.name) || 'Error';
+  const m = (err && err.message) || '';
+  const map = {
+    NotAllowedError: 'ما عطيتيش الإذن لجهات الاتصال',
+    SecurityError: 'المتصفح رفض الوصول لجهات الاتصال',
+    TypeError: 'المتصفح ما كيدعمش منتقي جهات الاتصال',
+    AbortError: 'لغيت الاختيار',
+    NotFoundError: 'ما لقيتش جهات الاتصال',
+    InvalidStateError: 'خاصك تدوز على الزر بيدك'
+  };
+  return (map[n] || 'ما قدرتش نجيب النمرة من جهات الاتصال') + ' (' + n + (m ? ': ' + String(m).slice(0, 70) : '') + ')';
+}
+function pickFromContacts(inputId, after){
+  const why = contactsWhy();
+  if(why){ phoneNote(inputId, why); toast(why); return Promise.resolve(false); }
   return navigator.contacts.select(['tel'], {multiple:false}).then(res => {
     const tel = (res && res[0] && res[0].tel && res[0].tel[0]) || '';
-    if(!tel){ toast('هاد الاسم ف جهات الاتصال بلا نمرة'); return false; }
+    if(!tel){ const msg = 'هاد الاسم بلا نمرة ف جهات الاتصال'; phoneNote(inputId, msg); toast(msg); return false; }
     $(inputId).value = String(tel);
+    phoneNote(inputId, 'تزادت النمرة من جهات الاتصال', true);
     return after ? after() : true;
-  }).catch(() => { toast('ما تسماحش لجهات الاتصال. كتب النمرة بيدك.'); return false; });
+  }).catch(err => {
+    const msg = contactErrorText(err);
+    phoneNote(inputId, msg + ' · تقدر تلصق ولا تكتب بيدك');
+    toast(msg);
+    return false;
+  });
 }
+function pastePhone(inputId, after){
+  if(!(navigator.clipboard && typeof navigator.clipboard.readText === 'function')){
+    const msg = 'هاد المتصفح ما كيسمحش بقراية الحافظة. لصق بيدك ف الخانة';
+    phoneNote(inputId, msg); toast(msg); return Promise.resolve(false);
+  }
+  return navigator.clipboard.readText().then(txt => {
+    const t = String(txt || '').trim();
+    if(!t){ const msg = 'الحافظة خاوية'; phoneNote(inputId, msg); toast(msg); return false; }
+    const v = normalizePhone(t);
+    if(!v.ok){ phoneNote(inputId, v.msg); toast(v.msg); return false; }
+    $(inputId).value = v.value;
+    phoneNote(inputId, 'تلصقت النمرة: ' + v.value, true);
+    return after ? after() : true;
+  }).catch(err => {
+    const msg = 'ما قدرتش نقرا الحافظة (' + ((err && err.name) || 'Error') + '). لصق بيدك ف الخانة';
+    phoneNote(inputId, msg); toast(msg); return false;
+  });
+}
+function checkPhoneField(inputId){
+  const raw = String(($(inputId) && $(inputId).value) || '').trim();
+  if(!raw){ phoneNote(inputId, ''); return ''; }
+  const v = normalizePhone(raw);
+  phoneNote(inputId, v.ok ? 'نمرة صحيحة: ' + v.value : v.msg, v.ok);
+  return v.ok ? v.value : '';
+}
+function pickContactInto(inputId, after){ return pickFromContacts(inputId, after); }
 function pickContact(){
   const m = memberById(editingMemberId);
   if(!m) return Promise.resolve(false);
-  return pickContactInto('mPhone', savePhone);
+  return pickFromContacts('mPhone', savePhone);
 }
-function pickContactFor(inputId){ return pickContactInto(inputId, null); }
+function pickContactFor(inputId){ return pickFromContacts(inputId, null); }
 
 /* زيد العضو: سمية + نمرة، و كيسجل دغيا باش رسالة الانضمام تخرج ف الحين */
 function addMemberFromForm(){
@@ -824,7 +885,9 @@ function openSetup(first){
   $('sMembers').value = members().map(m => m.name).join('\n');
   $('setupExtra').style.display = n() ? '' : 'none';
   if($('restoreBox')) $('restoreBox').style.display = 'none';
-  if($('nContacts')) $('nContacts').style.display = (navigator.contacts && typeof navigator.contacts.select === 'function') ? '' : 'none';
+  if($('nContacts')) $('nContacts').style.display = '';
+  phoneNote('nPhone', '');
+  phoneNote('mPhone', '');
   if($('amtHint')) $('amtHint').style.display = (n() && Object.keys(state.pay || {}).length) ? '' : 'none';
   $('setupSheet').classList.add('on');
   if(first) setTimeout(() => $('sAmount').focus(), 300);
