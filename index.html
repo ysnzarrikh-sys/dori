@@ -555,8 +555,8 @@ function renderMember(){
   if(!memberView) return;
   const box = document.getElementById('memberView');
   if(box){ box.innerHTML = memberHTML(memberView); box.style.display = ''; }
-  const main = document.getElementById('main');
-  if(main) main.style.display = 'none';
+  const kids = document.body.children || [];
+  for(let i = 0; i < kids.length; i++){ if(kids[i].id !== 'memberView') kids[i].style.display = 'none'; }
   document.body.className = (document.body.className || '') + ' member-mode';
 }
 
