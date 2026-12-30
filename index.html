@@ -222,7 +222,18 @@
     <label class="f"><span>شهر البداية</span>
       <input class="inp" id="sStart" type="month">
     </label>
-    <label class="f"><span>الأعضاء، واحد ف كل سطر (الترتيب هو ترتيب الأدوار)</span>
+    <div class="sub" style="margin-top:14px">زيد عضو</div>
+    <label class="f"><span>سمية العضو</span>
+      <input class="inp" id="nName" placeholder="مثلا: حمزة" autocomplete="off">
+    </label>
+    <label class="f"><span>نمرة واتساب (اختياري)</span>
+      <div style="display:flex;gap:8px;align-items:stretch">
+        <input class="inp" id="nPhone" type="tel" inputmode="tel" dir="ltr" style="text-align:left;flex:1" placeholder="06 12 34 56 78" autocomplete="off">
+        <button class="btn" id="nContacts" style="flex:none;display:none;padding:0 12px;font-size:13px;white-space:nowrap" onclick="pickContactFor('nPhone')">من جهات الاتصال</button>
+      </div>
+    </label>
+    <button class="submit" onclick="addMemberFromForm()">زيد العضو</button>
+    <label class="f" style="margin-top:14px"><span>ولا كتبهم سطر بسطر (الترتيب هو ترتيب الأدوار)</span>
       <textarea class="inp" id="sMembers" placeholder="سعيد 0612345678&#10;خديجة 0655443322&#10;مصطفى&#10;نعيمة"></textarea>
     </label>
     <div class="hint">من 2 ل 40 عضو. الترتيب هو ترتيب الأدوار. تقدر تكتب النمرة حدى السمية (سعيد 0612345678) ولا تزيدها من بعد من اللائحة.</div>
@@ -664,9 +675,7 @@ function savePhone(){
   closeMember();
   return true;
 }
-function pickContact(){
-  const m = memberById(editingMemberId);
-  if(!m) return Promise.resolve(false);
+function pickContactInto(inputId, after){
   if(!(navigator.contacts && typeof navigator.contacts.select === 'function')){
     toast('المتصفح ما كيدعمش جهات الاتصال. كتب النمرة بيدك.');
     return Promise.resolve(false);
@@ -674,9 +683,40 @@ function pickContact(){
   return navigator.contacts.select(['tel'], {multiple:false}).then(res => {
     const tel = (res && res[0] && res[0].tel && res[0].tel[0]) || '';
     if(!tel){ toast('هاد الاسم ف جهات الاتصال بلا نمرة'); return false; }
-    $('mPhone').value = String(tel);
-    return savePhone();
+    $(inputId).value = String(tel);
+    return after ? after() : true;
   }).catch(() => { toast('ما تسماحش لجهات الاتصال. كتب النمرة بيدك.'); return false; });
+}
+function pickContact(){
+  const m = memberById(editingMemberId);
+  if(!m) return Promise.resolve(false);
+  return pickContactInto('mPhone', savePhone);
+}
+function pickContactFor(inputId){ return pickContactInto(inputId, null); }
+
+/* زيد العضو: سمية + نمرة، و كيسجل دغيا باش رسالة الانضمام تخرج ف الحين */
+function addMemberFromForm(){
+  if(memberView) return false;
+  const nm = String(($('nName') && $('nName').value) || '').trim();
+  const ph = String(($('nPhone') && $('nPhone').value) || '').trim();
+  if(!nm){ toast('كتب سمية العضو'); if($('nName') && $('nName').focus) $('nName').focus(); return false; }
+  let phone = '';
+  if(ph){
+    const v = normalizePhone(ph);
+    if(!v.ok){ toast(v.msg); return false; }
+    phone = v.value;
+  }
+  const lines = String($('sMembers').value || '').split('\n').map(x => x.trim()).filter(Boolean);
+  if(lines.length >= 40){ toast('بزاف. 40 عضو هو الحد.'); return false; }
+  const bare = l => l.replace(/\s*\+?\d[\d\s().-]{6,}$/, '').trim();
+  if(lines.some(l => bare(l) === nm)){ toast('هاد السمية كاينة من قبل ف اللائحة'); return false; }
+  lines.push(phone ? nm + ' ' + phone : nm);
+  $('sMembers').value = lines.join('\n');
+  if($('nName')) $('nName').value = '';
+  if($('nPhone')) $('nPhone').value = '';
+  const saved = saveSetup();
+  if(!saved) toast('تزاد ف اللائحة. كمّل المبلغ و سجّل الجمعية.');
+  return saved;
 }
 function moveMember(dir){
   if(memberView) return false;
@@ -784,6 +824,7 @@ function openSetup(first){
   $('sMembers').value = members().map(m => m.name).join('\n');
   $('setupExtra').style.display = n() ? '' : 'none';
   if($('restoreBox')) $('restoreBox').style.display = 'none';
+  if($('nContacts')) $('nContacts').style.display = (navigator.contacts && typeof navigator.contacts.select === 'function') ? '' : 'none';
   if($('amtHint')) $('amtHint').style.display = (n() && Object.keys(state.pay || {}).length) ? '' : 'none';
   $('setupSheet').classList.add('on');
   if(first) setTimeout(() => $('sAmount').focus(), 300);
@@ -803,9 +844,9 @@ function saveSetup(){
     return {name: nm, phone: v.ok ? v.value : '', bad: v.ok ? '' : v.msg};
   });
   const names = rows.map(r => r.name);
-  if(!amt || amt <= 0){ toast('كتب المبلغ الشهري'); $('sAmount').focus(); return; }
-  if(names.length < 2){ toast('زيد على الأقل جوج أعضاء'); $('sMembers').focus(); return; }
-  if(names.length > 40){ toast('بزاف. 40 عضو هو الحد.'); return; }
+  if(!amt || amt <= 0){ toast('كتب المبلغ الشهري'); $('sAmount').focus(); return false; }
+  if(names.length < 2){ toast('زيد على الأقل جوج أعضاء'); $('sMembers').focus(); return false; }
+  if(names.length > 40){ toast('بزاف. 40 عضو هو الحد.'); return false; }
   const old = members();
   const oldIds = old.map(o => o.id);
   const pool = {};
@@ -825,7 +866,7 @@ function saveSetup(){
   })).filter(x => x.months > 0);
   if(lost.length){
     const list = lost.map(x => x.name + ' (' + x.months + ' شهر)').join('، ');
-    if(!confirm('هاد الأعضاء عندهم خلاص مسجل: ' + list + '.\nإلا كملتي غادي يتحيدو من اللائحة و الخلاص ديالهم ما غاديش يتحسب. كمل؟')) return;
+    if(!confirm('هاد الأعضاء عندهم خلاص مسجل: ' + list + '.\nإلا كملتي غادي يتحيدو من اللائحة و الخلاص ديالهم ما غاديش يتحسب. كمل؟')) return false;
   }
   const prevAmt = amount();
   if(amt !== prevAmt){
@@ -849,6 +890,7 @@ function saveSetup(){
   if(badLines.length){ toast('تسجلت، و لكن ' + badLines[0]); }
   else toast('تسجلت الجمعية ✓');
   if(newIds.length) openJoinSheet(newIds);
+  return true;
 }
 
 function exportState(){ return JSON.stringify({v:1, s:state.s, pay:state.pay || {}, amt:state.amt || {}}); }
