@@ -232,10 +232,10 @@
     </div>
     <div id="restoreBox" style="display:none">
       <label class="f"><span>لصق النسخة هنا</span>
-        <textarea class="inp" id="bkText" placeholder="لصق النسخة اللي نسختي قبيلة"></textarea>
+        <textarea class="inp" id="bkText" dir="ltr" style="text-align:left;font-size:13px;line-height:1.5" placeholder="لصق النسخة اللي نسختي قبيلة"></textarea>
       </label>
       <label class="f"><span>ولا اختار ملف النسخة</span>
-        <input class="inp" id="bkFile" type="file" accept=".json,application/json" onchange="readBackupFile()">
+        <input class="inp" id="bkFile" type="file" accept=".json,application/json" style="font-size:13px;padding:12px" onchange="readBackupFile()">
       </label>
       <button class="submit" onclick="doRestore()">رجّع الجمعية من النسخة</button>
     </div>
