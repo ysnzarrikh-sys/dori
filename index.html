@@ -270,7 +270,8 @@
     <div class="hint" id="accLine">ماشي داخل لحساب · البيانات غير ف هاد الهاتف</div>
     <div class="rowbtns">
       <button type="button" class="btn" style="font-size:13px" onclick="openGroups()">الجمعيات ديالي</button>
-      <button type="button" class="btn" style="font-size:13px" onclick="doSignOut()">تسجيل الخروج</button>
+      <button type="button" class="btn" id="accSignIn" style="display:none;font-size:13px" onclick="openAuth('signin','')">دخل لحسابك</button>
+      <button type="button" class="btn" id="accOut" style="display:none;font-size:13px" onclick="doSignOut()">تسجيل الخروج</button>
     </div>
     <div id="linkBox" style="display:none">
       <div class="sub" style="margin-top:16px;margin-bottom:8px">لينك الأعضاء (قراءة فقط)</div>
@@ -278,7 +279,8 @@
         <button type="button" class="btn" style="font-size:13px" onclick="copyGroupLink()">نسخ اللينك</button>
         <button type="button" class="btn" style="font-size:13px" onclick="sendGroupLink()">صيفط لينك التثبيت</button>
       </div>
-      <div class="hint">العضو كيحل اللينك و كيشوف الجمعية بلا ما يقدر يبدل والو: شكون فالجمعية، الأدوار، شكون خلّص، و المبلغ. اللينك فيه صورة ديال الجمعية دابا، ماشي مباشر: ملي تبدل شي حاجة، صيفط لينك جديد.</div>
+      <div class="hint">العضو كيحل اللينك و كيشوف الجمعية بلا ما يقدر يبدل والو: شكون فالجمعية، الأدوار، شكون خلّص، و المبلغ.</div>
+      <div class="hint" id="linkHint2" style="display:none">بلا حساب، اللينك فيه صورة ديال الجمعية دابا: ملي تبدل شي حاجة خاصك تصيفط لينك جديد. دير حساب باش الأعضاء يشوفو التحديثات بوحدهم.</div>
     </div>
     <div class="rowbtns" id="setupExtra" style="display:none">
       <button type="button" class="btn" onclick="copyBackup()">نسخة احتياطية</button>
@@ -328,6 +330,9 @@
       <button type="button" class="btn" style="font-size:13px" onclick="sendMsg('start')">بداية الشهر</button>
       <button type="button" class="btn" style="font-size:13px" onclick="sendMsg('end')">نهاية الشهر</button>
       <button type="button" class="btn" style="font-size:13px" onclick="sendMsg('turn')">الدور</button>
+    </div>
+    <div class="rowbtns" style="margin-top:14px">
+      <button type="button" class="btn" style="font-size:13px;color:var(--red)" onclick="removeMember(editingMemberId)">حيّد العضو من الجمعية</button>
     </div>
     <div class="sub" style="margin-top:14px">رابط العضو (كيشوف غير المعطيات ديالو)</div>
     <div class="rowbtns">
@@ -704,7 +709,7 @@ function groupHTML(p){
       '<span><b style="color:var(--muted);font-weight:700">' + (i + 1) + '</b> ' + esc(m.n) + '</span>' +
       '<span style="color:var(--muted)">' + esc(m.tm ? monthLabel(m.tm) : '—') + '</span>' +
     '</div>').join('');
-  const mine = n() > 0;
+  const mine = signedIn() && cloudGroups.some(g => g.role === 'admin');
   return '<div style="max-width:520px;margin:0 auto;padding:18px 14px 44px">' +
     '<div style="text-align:center">' +
       '<div style="color:var(--teal);font-weight:800;font-size:15px;letter-spacing:.5px">دوري</div>' +
@@ -1293,6 +1298,19 @@ function openMember(id, mk){
   $('memberSheet').classList.add('on');
 }
 function closeMember(){ $('memberSheet').classList.remove('on'); editingMemberId = null; }
+function removeMember(id){
+  if(ro()) return;
+  const m = memberById(id);
+  if(!m) return;
+  if(!confirm('تحيّد ' + m.name + ' من الجمعية؟ الأدوار كتبدل، و الأرقام ديال الشهور اللي فاتو كتنقص.')) return;
+  state.s.members = members().filter(x => x.id !== id);
+  if(state.pay) Object.keys(state.pay).forEach(k => { state.pay[k] = (state.pay[k] || []).filter(x => x !== id); });
+  closeMember();
+  save();
+  if(!n()){ render(); return; }
+  render();
+  toast('تحيد ' + m.name);
+}
 function savePhone(){
   if(ro()) return;
   if(memberView) return;
@@ -1617,6 +1635,9 @@ function openSetup(first){
   $('setupExtra').style.display = n() ? '' : 'none';
   if($('linkBox')) $('linkBox').style.display = n() ? '' : 'none';
   const acc = $('accLine'); if(acc) acc.textContent = signedIn() ? ('داخل ب ' + myEmail()) : 'ماشي داخل لحساب · البيانات غير ف هاد الهاتف';
+  if($('accSignIn')) $('accSignIn').style.display = signedIn() ? 'none' : '';
+  if($('accOut')) $('accOut').style.display = signedIn() ? '' : 'none';
+  if($('linkHint2')) $('linkHint2').style.display = signedIn() ? 'none' : '';
   gChipUpdate();
   if($('restoreBox')) $('restoreBox').style.display = 'none';
   if($('nContacts')) $('nContacts').style.display = '';
