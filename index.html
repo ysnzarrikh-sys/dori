@@ -409,8 +409,7 @@ function assocTitle(){
   return /^جمعية(\s|$)/.test(nm) ? nm : 'جمعية ' + nm;
 }
 function membersFor(mk){
-  const k = mk || view || thisMonth();
-  return (state.s.members || []).filter(m => !m.left || String(m.left).slice(0, 7) > k);
+  return (state.s.members || []).slice();
 }
 function members(){ return membersFor(view); }
 function n(){ return members().length; }
@@ -1438,14 +1437,26 @@ function openMember(id, mk){
 function closeMember(){ $('memberSheet').classList.remove('on'); editingMemberId = null; }
 function removeMember(id){
   if(ro()) return;
-  const m = (state.s.members || []).filter(x => x.id === id)[0];
-  if(!m) return;
-  if(!confirm('تحيّد ' + m.name + ' من الجمعية من هاد الشهر؟ الشهور اللي فاتو كتبقى كيف كانت.')) return;
-  m.left = thisMonth();
+  const arr = state.s.members || [];
+  const idx = arr.map(x => x.id).indexOf(id);
+  if(idx < 0) return;
+  const m = arr[idx];
+  if(!confirm('تحيّد ' + m.name + ' من الجمعية؟ اللي تحت منو كيشد الدور ديالو، و الأرقام كتعاود تتحسب.')) return;
+  arr.splice(idx, 1);
+  /* خلاصو كيتحيد، و عدد الأعضاء ف هاد الشهر و اللي جاي كينقص بواحد */
+  const cur = thisMonth();
+  Object.keys(state.pay || {}).forEach(k => {
+    const a = state.pay[k] || [];
+    const j = a.indexOf(id);
+    if(j > -1) a.splice(j, 1);
+  });
+  Object.keys(state.cnt || {}).forEach(k => {
+    if(k >= cur && state.cnt[k] != null) state.cnt[k] = Math.max(0, Number(state.cnt[k]) - 1);
+  });
   closeMember();
   save();
   render();
-  toast('تحيد ' + m.name + ' من هاد الشهر');
+  toast('تحيد ' + m.name + ' — الأدوار و الأرقام تعاودو تحسبو');
 }
 function savePhone(){
   if(ro()) return;
@@ -1811,7 +1822,7 @@ function saveSetup(){
   const next = names.map((nm, i) => {
     const prev = (pool[nm] || []).shift();
     const linePhone = rows[i] ? rows[i].phone : '';
-    if(prev) return {id: prev.id, name: nm, phone: linePhone || prev.phone || '', left: prev.left};
+    if(prev) return {id: prev.id, name: nm, phone: linePhone || prev.phone || ''};
     return {id: 'm' + Date.now().toString(36) + i + Math.random().toString(36).slice(2, 4), name: nm, phone: linePhone};
   });
   const newIds = next.filter(m => oldIds.indexOf(m.id) === -1).map(m => m.id);
@@ -1820,7 +1831,7 @@ function saveSetup(){
   const lost = old.filter(o => nextIds.indexOf(o.id) === -1).map(o => ({
     name: o.name,
     months: Object.keys(state.pay || {}).filter(k => (state.pay[k] || []).indexOf(o.id) > -1).length
-  })).filter(x => x.months > 0 && !x.left);
+  })).filter(x => x.months > 0);
   if(lost.length){
     const list = lost.map(x => x.name + ' (' + x.months + ' شهر)').join('، ');
     if(!confirm('هاد الأعضاء عندهم خلاص مسجل: ' + list + '.\nإلا كملتي غادي يتحيدو من اللائحة و الخلاص ديالهم ما غاديش يتحسب. كمل؟')) return false;
