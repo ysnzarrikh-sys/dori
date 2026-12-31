@@ -156,6 +156,7 @@
         <small id="topSub">الجمعية بلا دفتر</small>
       </div>
     </div>
+    <button type="button" id="gChip" style="display:none;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:5px 9px;background:var(--card);max-width:52%;overflow:hidden" onclick="openGroups()"></button>
     <button type="button" class="iconbtn" onclick="openSettings()" aria-label="الإعدادات">
       <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
         <circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06A2 2 0 1 1 4.17 16.9l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06A2 2 0 1 1 7.1 4.17l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/>
@@ -163,6 +164,7 @@
     </button>
   </div>
 
+  <div id="syncNote" style="display:none;font-size:11.5px;color:var(--muted);text-align:center;padding:0 2px 4px"></div>
   <section id="main">
     <div class="hero">
       <div class="cap">
@@ -264,6 +266,12 @@
     <div class="hint">من 2 ل 40 عضو. الترتيب هو ترتيب الأدوار. تقدر تكتب النمرة حدى السمية (سعيد 0612345678) ولا تزيدها من بعد من اللائحة.</div>
     <div class="hint" id="amtHint" style="display:none">إلا بدلتي المبلغ الشهري، كيتطبق من هاد الشهر و الشهور اللي فاتو كتبقى بالمبلغ اللي كان فيها.</div>
     <button type="button" class="submit" onclick="saveSetup()">سجّل الجمعية</button>
+    <div class="sub" style="margin-top:16px;margin-bottom:8px">الحساب</div>
+    <div class="hint" id="accLine">ماشي داخل لحساب · البيانات غير ف هاد الهاتف</div>
+    <div class="rowbtns">
+      <button type="button" class="btn" style="font-size:13px" onclick="openGroups()">الجمعيات ديالي</button>
+      <button type="button" class="btn" style="font-size:13px" onclick="doSignOut()">تسجيل الخروج</button>
+    </div>
     <div id="linkBox" style="display:none">
       <div class="sub" style="margin-top:16px;margin-bottom:8px">لينك الأعضاء (قراءة فقط)</div>
       <div class="rowbtns">
@@ -332,6 +340,8 @@
 
 <div id="memberView" style="display:none"></div>
 <div id="groupView" style="display:none"></div>
+<div id="authView" style="display:none"></div>
+<div class="sheet" id="groupsSheet"><div class="bd" onclick="closeGroups()"></div><div class="pn" id="groupsBody"></div></div>
 
 <div class="toast" id="toast"><div id="toastTxt"></div></div>
 <script>
@@ -352,7 +362,7 @@ function load(){
   return {s:{name:'', amount:1000, start:thisMonth(), members:[]}, pay:{}, amt:{}, cnt:{}};
 }
 function save(){
-  if(memberView || groupView) return; try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){ toast('ما قدرتش نسجل. المساحة عامرة ف الهاتف.'); } }
+  if(memberView || groupView) return; try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){ toast('ما قدرتش نسجل. المساحة عامرة ف الهاتف.'); } schedulePush(); }
 
 function iso(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
 function thisMonth(){ return iso(new Date()).slice(0,7); }
@@ -646,11 +656,15 @@ function groupLink(){
   return location.origin + location.pathname + '#g=' + b64url(JSON.stringify(groupSnapshot()));
 }
 function copyGroupLink(){
+  const g = activeGroup();
+  if(g && g.share_token){ copyText(groupLinkFor(g)).then(() => toast('تنسخ لينك الأعضاء. صيفطو ف الواتساب.')); return true; }
   if(!n()){ toast('مازال ما كاينة جمعية'); return false; }
   copyText(groupLink()).then(() => toast('تنسخ لينك الأعضاء. صيفطو ف الواتساب.'));
   return true;
 }
 function sendGroupLink(){
+  const g = activeGroup();
+  if(g && g.share_token) return sendLinkFor(g);
   if(!n()){ toast('مازال ما كاينة جمعية'); return false; }
   const nm = cleanName(state.s.name);
   const txt = 'سلام\nهاد لينك ' + (nm || 'الجمعية') + ' ف تطبيق دوري.\nحلّو و ثبّت التطبيق ف الهاتف: كتشوف شكون فالجمعية، الأدوار، شكون خلّص، و المبلغ، بلا ما تقدر تبدل والو.\n' + groupLink();
@@ -746,6 +760,434 @@ if(window && typeof window.addEventListener === 'function') window.addEventListe
   const b = document.getElementById('gInstall');
   if(b) b.style.display = '';
 });
+
+/* ---------- الحساب (Supabase): إيميل + باسوورد ---------- */
+const SUPA = { url: 'https://rhwxkkilxdopjmvwyhaf.supabase.co', key: 'sb_publishable_ARD5mfY6Uv5Kc6i3fnnthg_gxqJcmbK' };
+const SESSKEY = 'dori.session.v1';
+let sess = null, cloudGroups = [], activeGid = null, cloudErr = '', pushT = null, pollT = null;
+
+function rj(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
+function wj(k, v){ try{ if(v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); }catch(e){} }
+function sessLoad(){ const s = rj(SESSKEY); sess = (s && s.access_token && s.user) ? s : null; return sess; }
+function signedIn(){ return !!(sess && sess.access_token); }
+function myEmail(){ return (sess && sess.user && sess.user.email) || ''; }
+function saveSess(b){ sess = { access_token: b.access_token, refresh_token: b.refresh_token, expires_at: Date.now() + ((b.expires_in || 3600) * 1000), user: b.user }; wj(SESSKEY, sess); }
+function authErr(res){
+  const b = res.body || {}, m = b.msg || b.error_description || b.message || b.error || '';
+  if(res.status === 422 || /already|exists|registered/i.test(String(m))) return 'exists';
+  if(res.status === 400 || res.status === 401) return 'bad';
+  if(res.status === 429) return 'limit';
+  if(!navigator.onLine) return 'net';
+  return 'net';
+}
+function authPost(path, body){
+  return fetch(SUPA.url + path, { method: 'POST', headers: { 'apikey': SUPA.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+    .then(r => r.text().then(t => { let j = {}; try{ j = t ? JSON.parse(t) : {}; }catch(e){} return { ok: r.ok, status: r.status, body: j }; }))
+    .catch(() => ({ ok: false, status: 0, body: {} }));
+}
+function authSignUp(mail, pass){
+  return authPost('/auth/v1/signup', { email: mail, password: pass }).then(res => {
+    if(!res.ok) return { ok: false, code: authErr(res) };
+    if(!res.body.access_token) return { ok: false, code: 'confirm' };
+    saveSess(res.body); return { ok: true };
+  });
+}
+function authSignIn(mail, pass){
+  return authPost('/auth/v1/token?grant_type=password', { email: mail, password: pass }).then(res => {
+    if(!res.ok) return { ok: false, code: authErr(res) };
+    saveSess(res.body); return { ok: true };
+  });
+}
+function authOut(){
+  const s = sess; sess = null; wj(SESSKEY, null); cloudGroups = []; activeGid = null;
+  if(s && s.access_token) fetch(SUPA.url + '/auth/v1/logout', { method: 'POST', headers: { 'apikey': SUPA.key, 'Authorization': 'Bearer ' + s.access_token } }).catch(() => {});
+}
+function authRecover(mail){
+  const back = encodeURIComponent(location.origin + location.pathname);
+  return authPost('/auth/v1/recover?redirect_to=' + back, { email: mail }).then(res => res.ok ? { ok: true } : { ok: false, code: authErr(res) });
+}
+function authToken(){
+  if(!sess || !sess.access_token) return Promise.resolve(null);
+  if(sess.expires_at && sess.expires_at - 60000 > Date.now()) return Promise.resolve(sess.access_token);
+  if(!sess.refresh_token) return Promise.resolve(null);
+  return authPost('/auth/v1/token?grant_type=refresh_token', { refresh_token: sess.refresh_token }).then(res => {
+    if(!res.ok){ sess = null; wj(SESSKEY, null); return null; }
+    saveSess(res.body); return res.body.access_token;
+  });
+}
+function rest(path, opts){
+  opts = opts || {};
+  return authToken().then(tok => {
+    if(!tok) throw new Error('no-session');
+    const h = { 'apikey': SUPA.key, 'Authorization': 'Bearer ' + tok };
+    if(opts.body) h['Content-Type'] = 'application/json';
+    if(opts.prefer) h['Prefer'] = opts.prefer;
+    return fetch(SUPA.url + '/rest/v1/' + path, { method: opts.method || 'GET', headers: h, body: opts.body ? JSON.stringify(opts.body) : undefined })
+      .then(r => r.text().then(t => {
+        if(!r.ok){ const e = new Error('rest-' + r.status); e.status = r.status; e.detail = t; throw e; }
+        return t ? JSON.parse(t) : null;
+      }));
+  });
+}
+function loadGroups(){
+  return rest('dori_groups?select=id,name,share_token,data,updated_at&order=updated_at.desc').then(owned => {
+    owned = owned || [];
+    return rest('dori_members?select=group_id,role').then(mine => {
+      const ids = (mine || []).map(m => m.group_id).filter(id => !owned.some(g => g.id === id));
+      const base = owned.map(g => ({ id: g.id, name: g.name, share_token: g.share_token, data: g.data || {}, updated_at: g.updated_at, role: 'admin' }));
+      if(!ids.length){ cloudGroups = base; return cloudGroups; }
+      return rest('dori_groups?select=id,name,share_token,data,updated_at&id=in.(' + ids.join(',') + ')').then(joined => {
+        cloudGroups = base.concat((joined || []).map(g => ({ id: g.id, name: g.name, share_token: g.share_token, data: g.data || {}, updated_at: g.updated_at, role: 'member' })));
+        return cloudGroups;
+      });
+    });
+  });
+}
+function activeGroup(){ return cloudGroups.filter(g => g.id === activeGid)[0] || null; }
+function applyData(d){
+  state = { s: (d && d.s) || { name: '', amount: 1000, start: thisMonth(), members: [] },
+            pay: (d && d.pay) || {}, amt: (d && d.amt) || {}, cnt: (d && d.cnt) || {} };
+  if(!Array.isArray(state.s.members)) state.s.members = [];
+  wj(KEY, state);
+}
+function useGroup(g){
+  activeGid = g.id; wj('dori.active', g.id);
+  applyData(g.data);
+  groupView = null; memberView = null;
+  document.body.className = String(document.body.className || '').replace(/\s*(member-mode|group-mode)/g, '');
+  const kids = document.body.children || [];
+  for(let i = 0; i < kids.length; i++){
+    const k = kids[i];
+    if(k.id === 'groupView' || k.id === 'memberView' || k.id === 'authView'){ k.style.display = 'none'; k.innerHTML = ''; }
+    else { k.style.display = ''; }
+  }
+  if(g.role === 'member'){ renderCloudMember(g); }
+  else { view = thisMonth(); render(); }
+  gChipUpdate(); syncNote();
+}
+function schedulePush(){
+  if(!signedIn() || groupView || memberView) return;
+  const g = activeGroup();
+  if(!g || g.role !== 'admin') return;
+  clearTimeout(pushT);
+  pushT = setTimeout(() => { pushGroup().catch(() => {}); }, 1200);
+}
+function pushGroup(){
+  const g = activeGroup();
+  if(!g || g.role !== 'admin') return Promise.resolve();
+  const data = { s: state.s, pay: state.pay || {}, amt: state.amt || {}, cnt: state.cnt || {} };
+  return rest('dori_groups?id=eq.' + g.id, { method: 'PATCH', prefer: 'return=minimal', body: { name: cleanName(state.s.name) || '', data: data } })
+    .then(() => { g.data = data; g.updated_at = new Date().toISOString(); cloudErr = ''; syncNote(); })
+    .catch(e => { cloudErr = 'ما قدرتش نوصل للسيرفر'; syncNote(); });
+}
+function syncNote(){
+  const el = document.getElementById('syncNote');
+  if(!el) return;
+  el.textContent = cloudErr ? cloudErr : (signedIn() ? 'متزامن مع الحساب · ' + myEmail() : '');
+  el.style.display = el.textContent ? '' : 'none';
+}
+function pullActive(){
+  const g = activeGroup();
+  if(!g || !signedIn()) return Promise.resolve(false);
+  return rest('dori_groups?select=id,data,updated_at&id=eq.' + g.id).then(rows => {
+    const row = rows && rows[0];
+    if(!row) return false;
+    if(g.updated_at && row.updated_at && new Date(row.updated_at).getTime() <= new Date(g.updated_at).getTime()) return false;
+    g.data = row.data || {}; g.updated_at = row.updated_at;
+    if(g.role === 'member'){ renderCloudMember(g); return true; }
+    if(pushT) return false;
+    applyData(g.data); view = thisMonth(); render(); return true;
+  }).catch(() => false);
+}
+function startPoll(){
+  if(pollT) clearInterval(pollT);
+  pollT = setInterval(() => { if(signedIn() && !document.hidden) pullActive().catch(() => {}); }, 20000);
+}
+function snapFromData(d, g){
+  const s = (d && d.s) || {}, mem = Array.isArray(s.members) ? s.members : [];
+  const pay = (d && d.pay) || {}, cnt = (d && d.cnt) || {}, amt = (d && d.amt) || {};
+  const cur = thisMonth(), start = s.start || cur;
+  const n2 = mem.length || 1;
+  const monthAmt = Number(amt[cur] != null ? amt[cur] : s.amount) || 0;
+  const paidIds = (pay[cur] || []).filter(id => mem.some(m => m.id === id));
+  const turnIdx = Math.max(0, monthsBetween(start, cur)) % n2;
+  const turn = mem[turnIdx];
+  const order = mem.map(m => m.id), takerIdx = order.indexOf(turn ? turn.id : '');
+  const posOf = i => takerIdx < 0 ? i + 1 : (((i - takerIdx + n2) % n2) + 1);
+  const cycle = Math.max(0, Math.floor(Math.max(0, monthsBetween(start, cur)) / n2)) * n2;
+  return {
+    v: 2, a: cleanName(s.name) || (g && g.name) || 'الجمعية', cur: cur, amt: monthAmt,
+    cnt: cnt[cur] != null ? cnt[cur] : n2, col: paidIds.length * monthAmt,
+    turn: turn ? turn.name : '', gen: (g && g.updated_at ? String(g.updated_at).slice(0, 10) : iso(new Date())),
+    mem: mem.map((m, i) => ({ n: m.name, p: paidIds.indexOf(m.id) > -1, t: !!(turn && turn.id === m.id), k: posOf(i), tm: addMonths(start, cycle + i) }))
+  };
+}
+function renderCloudMember(g){
+  groupView = snapFromData(g.data, g);
+  renderGroup();
+}
+function startJoinToken(){
+  const h = String(location.hash || '');
+  const i = h.indexOf('#j=');
+  if(i < 0) return '';
+  return h.slice(i + 3).replace(/[^a-zA-Z0-9]/g, '');
+}
+function joinByToken(tok){
+  if(!tok || !signedIn()) return Promise.resolve(false);
+  return rest('rpc/dori_join', { method: 'POST', body: { token: tok } }).then(gid => {
+    if(!gid) return false;
+    return loadGroups().then(() => {
+      const g = cloudGroups.filter(x => x.id === gid)[0];
+      if(!g){ return false; }
+      try{ history.replaceState(null, '', location.pathname); }catch(e){}
+      useGroup(g); startPoll(); return true;
+    });
+  }).catch(() => false);
+}
+function createGroup(){
+  if(!signedIn()) return Promise.resolve(null);
+  return rest('dori_groups', { method: 'POST', prefer: 'return=representation', body: [{ name: '', data: {} }] })
+    .then(rows => { const g = rows && rows[0]; if(!g) return null;
+      const gg = { id: g.id, name: g.name, share_token: g.share_token, data: {}, updated_at: g.updated_at, role: 'admin' };
+      cloudGroups.unshift(gg); useGroup(gg); openSetup(true); return gg; })
+    .catch(() => null);
+}
+function groupLinkFor(g){
+  if(!g || !g.share_token) return '';
+  return location.origin + location.pathname + '#j=' + g.share_token;
+}
+function sendLinkFor(g){
+  if(!g) return false;
+  const nm = cleanName(g.name) || 'الجمعية';
+  const url = groupLinkFor(g);
+  const txt = 'سلام\nهاد لينك ' + nm + ' ف تطبيق دوري.\nحلّو، دير حساب بالإيميل و الباسوورد، و غادي تشوف الجمعية مباشرة (قراءة فقط).\nثبّت التطبيق من المتصفح باش يبقى عندك.\n' + url;
+  window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+  return true;
+}
+
+/* ---------- شاشة الدخول / التسجيل ---------- */
+let authMode = 'signup', joinTok = '', authBusy = false;
+function hideAll(){
+  ['app', 'memberView', 'groupView', 'authView'].forEach(id => { const el = document.getElementById(id); if(el) el.style.display = 'none'; });
+  const bar = document.querySelector('.bar'); if(bar) bar.style.display = 'none';
+}
+function showOnly(id){
+  hideAll();
+  const el = document.getElementById(id); if(el) el.style.display = '';
+  const bar = document.querySelector('.bar'); if(bar && id === 'app') bar.style.display = '';
+}
+function authMsg(t, ok){
+  const m = document.getElementById('authMsg');
+  if(!m) return;
+  m.textContent = t || '';
+  m.style.color = ok ? 'var(--ok)' : 'var(--red)';
+  m.style.display = t ? '' : 'none';
+}
+function openAuth(mode, msg){
+  authMode = mode || 'signup';
+  showOnly('authView');
+  const box = document.getElementById('authView');
+  if(!box) return;
+  const su = authMode === 'signup';
+  box.innerHTML =
+    '<div style="max-width:460px;margin:0 auto;padding:26px 16px 40px">' +
+      '<div style="text-align:center">' +
+        '<div style="width:54px;height:54px;border-radius:16px;background:var(--deep);display:grid;place-items:center;margin:0 auto">' +
+          '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8fe3d0" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 7.5v5l3.2 2"/></svg></div>' +
+        '<div style="font-weight:800;font-size:20px;margin-top:10px">' + (su ? 'دير حساب ف دوري' : 'دخول لحسابك') + '</div>' +
+        '<div style="color:var(--muted);font-size:13px;margin-top:4px">' + (su ? 'بالإيميل و الباسوورد. الجمعية كتبقى معاك ف كل هاتف.' : 'بالإيميل و الباسوورد اللي دخلتي بيهم') + '</div>' +
+      '</div>' +
+      '<div style="background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:18px;box-shadow:var(--shadow)">' +
+        '<label class="f"><span>الإيميل</span><input class="inp" id="authEmail" type="email" inputmode="email" dir="ltr" style="text-align:left" autocomplete="email" placeholder="smitk@gmail.com" value="' + esc(localStorage.getItem('dori.lastEmail') || '') + '"></label>' +
+        '<label class="f"><span>الباسوورد</span><input class="inp" id="authPass" type="password" dir="ltr" style="text-align:left" autocomplete="' + (su ? 'new-password' : 'current-password') + '" placeholder="' + (su ? '6 حروف ولا أكثر' : 'الباسوورد ديالك') + '"></label>' +
+        '<div class="hint" id="authMsg" style="display:none"></div>' +
+        '<button type="button" class="submit" id="authGo" onclick="doAuth()">' + (su ? 'دير الحساب' : 'دخل') + '</button>' +
+        '<div class="rowbtns">' +
+          '<button type="button" class="btn" style="font-size:13px" onclick="openAuth(\'' + (su ? 'signin' : 'signup') + '\',\'\')">' + (su ? 'عندي حساب' : 'حساب جديد') + '</button>' +
+          '<button type="button" class="btn" style="font-size:13px" onclick="doRecover()">نسيت الباسوورد</button>' +
+        '</div>' +
+      '</div>' +
+      '<div style="text-align:center;margin-top:16px"><button type="button" class="btn" style="font-size:13px" onclick="useOffline()">ولا كمّل بلا حساب (غير فالهاتف)</button></div>' +
+      '<div style="color:var(--muted);font-size:12px;margin-top:16px;line-height:1.8;text-align:center">بلا حساب، البيانات كتبقى غير ف هاد الهاتف. بالحساب، كتلقى الجمعية ف أي هاتف، و الأعضاء كيشوفوها مباشرة.</div>' +
+    '</div>';
+  if(msg) authMsg(msg, false);
+  const em = document.getElementById('authEmail'); if(em && !em.value) setTimeout(() => { try{ em.focus(); }catch(e){} }, 250);
+}
+function doAuth(){
+  if(authBusy) return;
+  const em = (document.getElementById('authEmail') || {}).value || '';
+  const pw = (document.getElementById('authPass') || {}).value || '';
+  const mail = em.trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)){ authMsg('كتب إيميل صحيح', false); return; }
+  if(pw.length < 6){ authMsg('الباسوورد خاصو 6 حروف ولا أكثر', false); return; }
+  authBusy = true;
+  const btn = document.getElementById('authGo'); if(btn){ btn.disabled = true; btn.textContent = 'كنخدم...'; }
+  authMsg('', true);
+  const go = authMode === 'signup' ? authSignUp(mail, pw) : authSignIn(mail, pw);
+  go.then(r => {
+    authBusy = false;
+    if(btn){ btn.disabled = false; btn.textContent = authMode === 'signup' ? 'دير الحساب' : 'دخل'; }
+    if(!r.ok){
+      const t = r.code === 'exists' ? 'هاد الإيميل مسجل من قبل. دوز على «عندي حساب».'
+        : r.code === 'bad' ? 'الإيميل ولا الباسوورد ماشي صحيحين.'
+        : r.code === 'limit' ? 'بزاف من المحاولات. تسنى شوية و عاود.'
+        : r.code === 'confirm' ? 'خاصك تأكد الإيميل قبل الدخول. شوف الإيميل ديالك.'
+        : 'ما قدرتش نوصل للسيرفر. تحقق من الإنترنت و عاود.';
+      authMsg(t, false); return;
+    }
+    try{ localStorage.setItem('dori.lastEmail', mail); }catch(e){}
+    afterAuth();
+  });
+}
+function afterAuth(){
+  authMsg('كنجيب الجمعيات...', true);
+  loadGroups().then(() => {
+    if(joinTok){
+      const tok = joinTok; joinTok = '';
+      return joinByToken(tok).then(ok => { if(!ok) openAuth('signin', 'هاد اللينك ما بقاش صالح. تحقق من المسؤول.'); });
+    }
+    const saved = localStorage.getItem('dori.active');
+    const g = cloudGroups.filter(x => x.id === saved)[0] || cloudGroups[0];
+    if(g){ useGroup(g); startPoll(); syncNote(); return; }
+    if(n() > 0) return migrateLocal();
+    return createGroup();
+  }).catch(() => {
+    if(n() > 0){ showOnly('app'); view = thisMonth(); render(); }
+    else openAuth('signin', 'ما قدرتش نوصل للسيرفر. تحقق من الإنترنت و عاود.');
+  });
+}
+function migrateLocal(){
+  if(!n()) return createGroup();
+  return rest('dori_groups', { method: 'POST', prefer: 'return=representation', body: [{ name: cleanName(state.s.name) || '', data: { s: state.s, pay: state.pay || {}, amt: state.amt || {}, cnt: state.cnt || {} } }] })
+    .then(rows => {
+      const g = rows && rows[0];
+      if(!g) return null;
+      const gg = { id: g.id, name: g.name, share_token: g.share_token, data: g.data || {}, updated_at: g.updated_at, role: 'admin' };
+      cloudGroups.unshift(gg); useGroup(gg); startPoll(); syncNote();
+      toast('الجمعية ديالك تحفظت ف الحساب ✓');
+      return gg;
+    }).catch(() => { showOnly('app'); view = thisMonth(); render(); return null; });
+}
+function useOffline(){
+  joinTok = '';
+  if(n() > 0){ showOnly('app'); view = thisMonth(); render(); }
+  else { showOnly('app'); openSetup(true); }
+}
+function doRecover(){
+  const em = ((document.getElementById('authEmail') || {}).value || '').trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){ authMsg('كتب الإيميل ديالك باش نصيفطو ليك الرابط', false); return; }
+  authMsg('كنصيفط...', true);
+  authRecover(em).then(r => {
+    authMsg(r.ok ? 'صيفطنا ليك إيميل فيه رابط تبديل الباسوورد. شوف الإيميل (و حتى Spam).' : 'ما قدرتش نصيفط الإيميل. تحقق من الإنترنت و عاود.', r.ok);
+  });
+}
+function doSignOut(){
+  if(!confirm('تخرج من الحساب؟ البيانات كتبقى ف الحساب، و كتقدر تدخل من بعد.')) return;
+  authOut(); groupView = null;
+  location.hash = ''; location.reload();
+}
+function openGroups(){
+  const box = document.getElementById('groupsBody');
+  const sheet = document.getElementById('groupsSheet');
+  if(!box || !sheet) return;
+  const rows = cloudGroups.map(g => {
+    const on = g.id === activeGid;
+    return '<div class="mem" style="cursor:pointer" onclick="pickGroup(\'' + g.id + '\')">' +
+      '<div class="av">' + esc((cleanName(g.name) || 'ج').trim().charAt(0) || 'ج') + '</div>' +
+      '<div class="who"><div class="nm">' + esc(cleanName(g.name) || 'جمعية بلا سمية') + '</div>' +
+      '<div class="st">' + (g.role === 'admin' ? 'أدمن · كتقدر تبدل' : 'عضو · قراءة فقط') + (on ? ' · هادي اللي محلولة' : '') + '</div></div>' +
+      '<div class="acts">' + (on ? '<span style="color:var(--teal);font-weight:800">✓</span>' : '') + '</div></div>';
+  }).join('');
+  box.innerHTML = '<div class="grab"></div><h2>الجمعيات ديالي</h2>' +
+    '<div class="sub">' + (signedIn() ? esc(myEmail()) : 'ما داخلش لحساب') + '</div>' +
+    '<div class="list">' + (rows || '<div class="hint">مازال ما كاينة حتى جمعية</div>') + '</div>' +
+    (signedIn() ? '<button type="button" class="submit" onclick="newGroup()">+ جمعية جديدة</button>' : '') +
+    '<div class="rowbtns"><button type="button" class="btn" onclick="closeGroups()">سدّ</button></div><div style="height:6px"></div>';
+  sheet.classList.add('on');
+}
+function closeGroups(){ const s = document.getElementById('groupsSheet'); if(s) s.classList.remove('on'); }
+function pickGroup(id){
+  const g = cloudGroups.filter(x => x.id === id)[0];
+  if(!g) return;
+  closeGroups(); useGroup(g); startPoll(); syncNote();
+}
+function newGroup(){ closeGroups(); createGroup(); }
+function gChipUpdate(){
+  const chip = document.getElementById('gChip');
+  if(!chip) return;
+  const g = activeGroup();
+  if(!signedIn() || !g){ chip.style.display = 'none'; return; }
+  const admin = g.role === 'admin';
+  chip.style.display = '';
+  chip.innerHTML = '<span style="font-size:11.5px;font-weight:800">' + esc(cleanName(g.name) || 'جمعية') + '</span>' +
+    '<span style="font-size:10px;font-weight:800;color:' + (admin ? 'var(--teal)' : 'var(--warn)') + ';background:' + (admin ? 'var(--teal-soft)' : 'var(--warnbg)') + ';border-radius:99px;padding:1px 6px">' + (admin ? 'أدمن' : 'قراءة فقط') + '</span>';
+}
+function bootApp(){
+  sessLoad();
+  if(adoptRecovery()) return;
+  if(startMember()){ renderMember(); return; }
+  if(startGroup()){ renderGroup(); return; }
+  const tok = startJoinToken();
+  if(signedIn()){
+    joinTok = tok;
+    loadGroups().then(() => {
+      if(joinTok){
+        const t = joinTok; joinTok = '';
+        return joinByToken(t).then(ok => {
+          if(!ok){ joinTok = t; openAuth('signin', 'دخل بحسابك باش تشوف هاد الجمعية.'); return; }
+          syncNote(); gChipUpdate();
+        });
+      }
+      const saved = localStorage.getItem('dori.active');
+      const g = cloudGroups.filter(x => x.id === saved)[0] || cloudGroups[0];
+      if(g){ useGroup(g); startPoll(); syncNote(); gChipUpdate(); return; }
+      if(n() > 0){ showOnly('app'); return migrateLocal(); }
+      openAuth('signup', '');
+    }).catch(() => {
+      if(n() > 0){ showOnly('app'); view = thisMonth(); render(); syncNote(); }
+      else openAuth('signin', 'ما قدرتش نوصل للسيرفر. تحقق من الإنترنت و عاود.');
+    });
+    return;
+  }
+  if(tok){ joinTok = tok; openAuth('signup', 'دير حساب باش تشوف الجمعية اللي عيطو ليك عليها.'); return; }
+  if(n() > 0){ view = thisMonth(); render(); return; }
+  openAuth('signup', '');
+}
+/* تبديل الباسوورد من رابط الإيميل */
+function adoptRecovery(){
+  const h = String(location.hash || '').slice(1), q = String(location.search || '').slice(1);
+  const src = h.indexOf('access_token=') > -1 ? h : (q.indexOf('access_token=') > -1 ? q : '');
+  if(!src) return false;
+  const o = {};
+  src.split('&').forEach(kv => { const i = kv.indexOf('='); if(i > 0) o[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1)); });
+  if(o.type !== 'recovery' || !o.access_token) return false;
+  fetch(SUPA.url + '/auth/v1/user', { headers: { 'apikey': SUPA.key, 'Authorization': 'Bearer ' + o.access_token } })
+    .then(r => r.ok ? r.json() : null).then(u => {
+      if(!u || !u.id){ openAuth('signin', 'الرابط ما بقاش صالح. عاود «نسيت الباسوورد».'); return; }
+      saveSess({ access_token: o.access_token, refresh_token: o.refresh_token || '', expires_in: 3600, user: u });
+      try{ history.replaceState(null, '', location.pathname); }catch(e){}
+      showOnly('authView');
+      const box = document.getElementById('authView');
+      box.innerHTML = '<div style="max-width:460px;margin:0 auto;padding:26px 16px">' +
+        '<div style="font-weight:800;font-size:19px;text-align:center">باسوورد جديد</div>' +
+        '<div style="color:var(--muted);font-size:13px;text-align:center;margin-top:4px">' + esc(u.email || '') + '</div>' +
+        '<div style="background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:16px">' +
+        '<label class="f"><span>الباسوورد الجديد</span><input class="inp" id="npw" type="password" dir="ltr" style="text-align:left" placeholder="6 حروف ولا أكثر"></label>' +
+        '<div class="hint" id="authMsg" style="display:none"></div>' +
+        '<button type="button" class="submit" onclick="saveNewPass()">سجل الباسوورد</button></div></div>';
+    }).catch(() => openAuth('signin', 'ما قدرتش نوصل للسيرفر.'));
+  return true;
+}
+function saveNewPass(){
+  const v = (document.getElementById('npw') || {}).value || '';
+  if(v.length < 6){ authMsg('الباسوورد خاصو 6 حروف ولا أكثر', false); return; }
+  authToken().then(tok => fetch(SUPA.url + '/auth/v1/user', { method: 'PUT', headers: { 'apikey': SUPA.key, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: v }) }))
+    .then(r => {
+      if(!r.ok) throw new Error('bad');
+      toast('تبدل الباسوورد ✓');
+      loadGroups().then(() => { const g = cloudGroups[0]; if(g){ useGroup(g); startPoll(); } else openAuth('signup', ''); }).catch(() => openAuth('signin', ''));
+    }).catch(() => authMsg('ما قدرتش نبدل الباسوورد. عاود من «نسيت الباسوورد».', false));
+}
 
 function render(){
   if(!view || view < state.s.start) view = state.s.start;
@@ -1084,7 +1526,7 @@ function openRemindSheet(unpaid, mk){
 function closeRemind(){ const s = document.getElementById('remindSheet'); if(s) s.classList.remove('on'); }
 
 /* كل نافذة سفلية: ✕ فوق، سحب للتحت، و زر سدّ */
-const SHEET_CLOSE = { addMemberSheet:'closeAddMember', setupSheet:'closeSetup', joinSheet:'closeJoin', memberSheet:'closeMember', remindSheet:'closeRemind' };
+const SHEET_CLOSE = { addMemberSheet:'closeAddMember', setupSheet:'closeSetup', joinSheet:'closeJoin', memberSheet:'closeMember', remindSheet:'closeRemind', groupsSheet:'closeGroups' };
 function initSheets(){
   try{
   if(!document || typeof document.querySelectorAll !== 'function') return;
@@ -1173,6 +1615,8 @@ function openSetup(first){
   $('sMembers').value = members().map(m => m.name).join('\n');
   $('setupExtra').style.display = n() ? '' : 'none';
   if($('linkBox')) $('linkBox').style.display = n() ? '' : 'none';
+  const acc = $('accLine'); if(acc) acc.textContent = signedIn() ? ('داخل ب ' + myEmail()) : 'ماشي داخل لحساب · البيانات غير ف هاد الهاتف';
+  gChipUpdate();
   if($('restoreBox')) $('restoreBox').style.display = 'none';
   if($('nContacts')) $('nContacts').style.display = '';
   phoneNote('nPhone', '');
@@ -1351,9 +1795,7 @@ if(new URLSearchParams(location.search).has('demo') && !n()){
   save();
 }
 
-if(startMember()){ renderMember(); }
-else if(startGroup()){ renderGroup(); }
-else { view = thisMonth(); render(); }
+bootApp();
 initSheets();
 if('serviceWorker' in navigator && location.protocol === 'https:'){ try{ navigator.serviceWorker.register('sw.js').catch(function(){}); }catch(e){} }
 </script>
