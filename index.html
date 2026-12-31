@@ -878,7 +878,7 @@ function pushGroup(){
   if(!g || g.role !== 'admin') return Promise.resolve();
   const data = { s: state.s, pay: state.pay || {}, amt: state.amt || {}, cnt: state.cnt || {} };
   return rest('dori_groups?id=eq.' + g.id, { method: 'PATCH', prefer: 'return=minimal', body: { name: cleanName(state.s.name) || '', data: data } })
-    .then(() => { g.data = data; g.updated_at = new Date().toISOString(); cloudErr = ''; syncNote(); })
+    .then(() => { g.name = cleanName(state.s.name) || g.name || ''; g.data = data; g.updated_at = new Date().toISOString(); cloudErr = ''; syncNote(); gChipUpdate(); })
     .catch(e => { cloudErr = 'ما قدرتش نوصل للسيرفر'; syncNote(); });
 }
 function syncNote(){
