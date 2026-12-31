@@ -605,7 +605,8 @@ function render(){
 
   const i = monthsBetween(state.s.start, mk);
   $('mLabel').textContent = monthLabel(mk);
-  $('mSub').textContent = i < 0 ? 'ما بداتش' : 'الجولة ' + (Math.floor(i / n()) + 1) + ' · الشهر ' + ((i % n()) + 1) + ' من ' + n();
+  const cntMk = countFor(mk);
+  $('mSub').textContent = i < 0 ? 'ما بداتش' : 'الجولة ' + (Math.floor(i / cntMk) + 1) + ' · الشهر ' + ((i % cntMk) + 1) + ' من ' + cntMk;
   $('prevBtn').disabled = (mk <= state.s.start);
   $('memCount').textContent = n() + ' أعضاء · دوز على السمية';
 
@@ -1069,4 +1070,3 @@ else { view = thisMonth(); render(); }
 </script>
 </body>
 </html>
-
