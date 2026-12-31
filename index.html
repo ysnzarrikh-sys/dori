@@ -315,9 +315,9 @@ let view = null;
 function load(){
   try{
     const raw = JSON.parse(localStorage.getItem(KEY));
-    if(raw && raw.s && Array.isArray(raw.s.members)) return {s: raw.s, pay: raw.pay || {}, amt: raw.amt || {}};
+    if(raw && raw.s && Array.isArray(raw.s.members)) return {s: raw.s, pay: raw.pay || {}, amt: raw.amt || {}, cnt: raw.cnt || {}};
   }catch(e){}
-  return {s:{name:'', amount:1000, start:thisMonth(), members:[]}, pay:{}, amt:{}};
+  return {s:{name:'', amount:1000, start:thisMonth(), members:[]}, pay:{}, amt:{}, cnt:{}};
 }
 function save(){
   if(memberView) return; try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){ toast('ما قدرتش نسجل. المساحة عامرة ف الهاتف.'); } }
@@ -360,6 +360,9 @@ function amountFor(mk){
   return (a == null) ? amount() : (Number(a) || 0);
 }
 function freezeAmount(mk){ if(!state.amt) state.amt = {}; if(state.amt[mk] == null) state.amt[mk] = amountFor(mk); }
+/* عدد الأعضاء فذاك الشهر كيتقفل مع المبلغ: عضو زاد هاد الشهر ما كيبدلش حساب الشهور اللي فاتو */
+function countFor(mk){ const c = state.cnt && state.cnt[mk]; return (c == null) ? n() : c; }
+function freezeCount(mk){ if(!state.cnt) state.cnt = {}; if(state.cnt[mk] == null) state.cnt[mk] = n(); }
 function paidIds(mk){ return (state.pay[mk] || []).filter(id => members().some(m => m.id === id)); }
 function isPaid(mk, id){ return paidIds(mk).indexOf(id) > -1; }
 function turnIndex(mk){ const i = monthsBetween(state.s.start, mk); return i < 0 ? -1 : i % n(); }
@@ -387,7 +390,7 @@ function msgFor(m, mk){
   if(!paid) return 'سلام ' + m.name + '\nكنتمنى تكون بيخير\nتذكير بالقرعة ديال شهر ' + monthLabel(mk) + '\nمني تخلص سيفط لي مساج نسجلك\nشكرا';
   if(turn && turn.id === m.id){
     const got = paidIds(mk).length * monthAmt;
-    return 'سلام ' + m.name + '،\nهاد الشهر دورك ف الجمعية.\nتسجل حتى دابا ' + fmt(got) + ' درهم من ' + fmt(monthAmt * n()) + ' (' + paidIds(mk).length + ' من ' + n() + ' خلّصو). مبروك 🎉';
+    return 'سلام ' + m.name + '،\nهاد الشهر دورك ف الجمعية.\nتسجل حتى دابا ' + fmt(got) + ' درهم من ' + fmt(monthAmt * countFor(mk)) + ' (' + paidIds(mk).length + ' من ' + countFor(mk) + ' خلّصو). مبروك 🎉';
   }
   return 'سلام ' + m.name + '،\nتسجلت المساهمة ديالك ديال ' + monthLabel(mk) + '. شكرا 🙏';
 }
@@ -408,7 +411,7 @@ function msgTurn(m, mk){
     return 'سلام ' + m.name + '\nكنتمنى تكون بيخير\nدورك ف الجمعية جا ف ' + monthLabel(next || mk) + '\nكنعيط ليك قبل باش توجد\nشكرا';
   }
   const got = paidIds(mk).length * amountFor(mk);
-  return 'سلام ' + m.name + '\nكنتمنى تكون بيخير\nهاد الشهر دورك ف الجمعية\nتسجل حتى دابا ' + fmt(got) + ' درهم من ' + fmt(amountFor(mk) * n()) + ' (' + paidIds(mk).length + ' من ' + n() + ' خلّصو)\nمبروك 🎉';
+  return 'سلام ' + m.name + '\nكنتمنى تكون بيخير\nهاد الشهر دورك ف الجمعية\nتسجل حتى دابا ' + fmt(got) + ' درهم من ' + fmt(amountFor(mk) * countFor(mk)) + ' (' + paidIds(mk).length + ' من ' + countFor(mk) + ' خلّصو)\nمبروك 🎉';
 }
 function sendMsg(kind, id){
   if(memberView) return false;
@@ -589,13 +592,13 @@ function render(){
   const paid = paidIds(mk);
   const monthAmt = amountFor(mk);
   const collected = paid.length * monthAmt;
-  const total = n() * monthAmt;
+  const total = countFor(mk) * monthAmt;
   const turn = turnMember(mk);
-  const left = n() - paid.length;
+  const left = countFor(mk) - paid.length;
 
   $('topSub').textContent = cleanName(state.s.name) || 'الجمعية بلا دفتر';
   $('hCollected').textContent = fmt(collected);
-  $('hOf').textContent = 'من ' + fmt(total) + ' درهم · ' + paid.length + ' من ' + n() + ' خلّصو';
+  $('hOf').textContent = 'من ' + fmt(total) + ' درهم · ' + paid.length + ' من ' + countFor(mk) + ' خلّصو';
   $('hTurn').textContent = turn ? turn.name : '—';
   $('hLeft').textContent = left;
   $('hEach').textContent = fmt(monthAmt);
@@ -802,7 +805,7 @@ function togglePaid(id){
   const mk = view;
   const arr = state.pay[mk] || [];
   const k = arr.indexOf(id);
-  if(k > -1) arr.splice(k, 1); else { freezeAmount(mk); arr.push(id); }
+  if(k > -1) arr.splice(k, 1); else { freezeAmount(mk); freezeCount(mk); arr.push(id); }
   state.pay[mk] = arr;
   save(); render();
   const m = memberById(id);
@@ -852,8 +855,8 @@ function summaryLines(mk){
   const paid = paidIds(mk), turn = turnMember(mk), amt = amountFor(mk);
   const lines = [];
   lines.push(assocTitle() + ' · ' + monthLabel(mk));
-  lines.push('كل واحد: ' + fmt(amt) + ' درهم · المجموع: ' + fmt(amt * n()) + ' درهم');
-  lines.push('تسجل: ' + fmt(paid.length * amt) + ' درهم (' + paid.length + ' من ' + n() + ' خلّصو)');
+  lines.push('كل واحد: ' + fmt(amt) + ' درهم · المجموع: ' + fmt(amt * countFor(mk)) + ' درهم');
+  lines.push('تسجل: ' + fmt(paid.length * amt) + ' درهم (' + paid.length + ' من ' + countFor(mk) + ' خلّصو)');
   lines.push('خلّصو (' + paid.length + '): ' + (paid.map(id => memberById(id) ? memberById(id).name : '').filter(Boolean).join('، ') || 'والو'));
   const unpaid = members().filter(m => !isPaid(mk, m.id)).map(m => m.name);
   lines.push('ما خلّصوش (' + unpaid.length + '): ' + (unpaid.join('، ') || 'والاش'));
@@ -946,6 +949,8 @@ function saveSetup(){
     }
   }
   state.s.members = next;
+  if(!state.cnt) state.cnt = {};
+  state.cnt[thisMonth()] = n();
   state.s.amount = amt;
   state.s.name = $('sName').value.trim();
   state.s.owner = ($('sOwner') ? $('sOwner').value.trim() : '') || state.s.owner || '';
@@ -958,7 +963,7 @@ function saveSetup(){
   return true;
 }
 
-function exportState(){ return JSON.stringify({v:1, s:state.s, pay:state.pay || {}, amt:state.amt || {}}); }
+function exportState(){ return JSON.stringify({v:1, s:state.s, pay:state.pay || {}, amt:state.amt || {}, cnt:state.cnt || {}}); }
 function copyBackup(){ copyText(exportState()).then(() => toast('تنسخت النسخة. حافظ عليها، ولا رجّعها من هنا.')); }
 
 function openRestore(){ $('restoreBox').style.display = ''; const t = $('bkText'); if(t && t.focus) t.focus(); }
@@ -1004,9 +1009,11 @@ function parseBackup(txt){
   });
   const amtMap = {}, rawAmt = (raw.amt && typeof raw.amt === 'object') ? raw.amt : {};
   Object.keys(rawAmt).forEach(k => { const v = Number(rawAmt[k]); if(/^\d{4}-\d{2}$/.test(k) && v > 0) amtMap[k] = v; });
+  const cntMap = {}, rawCnt = (raw.cnt && typeof raw.cnt === 'object') ? raw.cnt : {};
+  Object.keys(rawCnt).forEach(k => { const v = Number(rawCnt[k]); if(/^\d{4}-\d{2}$/.test(k) && v > 0 && v <= 40) cntMap[k] = Math.round(v); });
   const start = /^\d{4}-\d{2}$/.test(String(s.start || '')) ? String(s.start) : thisMonth();
   return {ok:true, fixed:fixed, badPhones:badPhones, months:Object.keys(pay).length,
-    data:{s:{name:String(s.name || '').trim(), owner:String(s.owner || '').trim(), amount:amt, start:start, members:members}, pay:pay, amt:amtMap}};
+    data:{s:{name:String(s.name || '').trim(), owner:String(s.owner || '').trim(), amount:amt, start:start, members:members}, pay:pay, amt:amtMap, cnt:cntMap}};
 }
 function doRestore(){
   if(memberView) return;
@@ -1029,7 +1036,7 @@ function doRestore(){
 function wipeAll(){
   if(memberView) return;
   if(!confirm('تحيّد الجمعية و كلشي؟ ما غاديش ترجع.')) return;
-  state = {s:{name:'', amount:1000, start:thisMonth(), members:[]}, pay:{}, amt:{}};
+  state = {s:{name:'', amount:1000, start:thisMonth(), members:[]}, pay:{}, amt:{}, cnt:{}};
   save(); closeSetup(); view = null; render(); toast('تحيّد كلشي');
 }
 
@@ -1062,5 +1069,4 @@ else { view = thisMonth(); render(); }
 </script>
 </body>
 </html>
-
 
