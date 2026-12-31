@@ -869,6 +869,22 @@ function applyData(d){
             pay: (d && d.pay) || {}, amt: (d && d.amt) || {}, cnt: (d && d.cnt) || {} };
   if(!Array.isArray(state.s.members)) state.s.members = [];
   wj(KEY, state);
+  if(signedIn()){ try{ localStorage.setItem('dori.owner', myEmail()); }catch(e){} }
+}
+/* الداتا المحلية كتبقى ديال الحساب اللي دارها: إلا دخل حساب آخر، ما يشوفش أرقام اللي قبلو */
+function claimLocal(){
+  if(!signedIn()) return false;
+  let own = '';
+  try{ own = localStorage.getItem('dori.owner') || ''; }catch(e){}
+  if(own && own !== myEmail()){
+    try{ localStorage.removeItem(KEY); localStorage.removeItem('dori.active'); }catch(e){}
+    state = { s: { name: '', amount: 1000, start: thisMonth(), members: [] }, pay: {}, amt: {}, cnt: {} };
+    view = null;
+    try{ localStorage.setItem('dori.owner', myEmail()); }catch(e){}
+    return true;
+  }
+  try{ localStorage.setItem('dori.owner', myEmail()); }catch(e){}
+  return false;
 }
 function useGroup(g){
   activeGid = g.id; wj('dori.active', g.id);
@@ -1066,6 +1082,7 @@ function doAuth(){
   });
 }
 function afterAuth(){
+  claimLocal();
   authMsg('كنجيب الجمعيات...', true);
   loadGroups().then(() => {
     if(joinTok){
@@ -1159,9 +1176,16 @@ function showPending(){
     '<div style="font-size:19px;font-weight:800;margin-top:12px">طلبك تصيفط</div>' +
     '<div style="color:var(--muted);font-size:13.5px;margin-top:8px;line-height:1.8">هاد الجمعية كتطلب موافقة المسؤول.<br>ملي يقبل الطلب، غادي تحل عندك بوحدها.</div>' +
     '<button type="button" class="submit" style="margin-top:18px" onclick="checkPending()">شيك دابا</button>' +
-    '<div style="color:var(--muted);font-size:12px;margin-top:10px">كنشيك كل 15 ثانية بوحدي.</div></div>';
+    '<div style="color:var(--muted);font-size:12px;margin-top:10px">كنشيك كل 15 ثانية بوحدي.</div>' +
+    '<button type="button" class="btn" style="margin-top:16px;font-size:12px;padding:7px 14px" onclick="pendingEscape()">بدّل الحساب</button></div>';
   if(pendingPoll) clearInterval(pendingPoll);
   pendingPoll = setInterval(() => { checkPending(); }, 15000);
+}
+function pendingEscape(){
+  if(pendingPoll){ clearInterval(pendingPoll); pendingPoll = null; }
+  authOut();
+  try{ localStorage.removeItem('dori.active'); }catch(e){}
+  openAuth('signin', 'دخل بحساب آخر.');
 }
 function checkPending(){
   return loadGroups().then(() => {
@@ -1243,6 +1267,7 @@ function dismissIos(){ try{ localStorage.setItem('dori.iosTip', 'off'); }catch(e
 
 function bootApp(){
   sessLoad();
+  claimLocal();
   if(adoptRecovery()) return;
   if(startMember()){ renderMember(); return; }
   if(startGroup()){ renderGroup(); return; }
