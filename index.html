@@ -94,6 +94,7 @@
   .bar .btn.pri{background:var(--teal);border-color:var(--teal);color:#fff;flex:1.6;box-shadow:0 10px 22px rgba(18,119,108,.28)}
   .bar .btn:active{transform:scale(.99)}
 
+  .btn.addmem{width:100%;margin-top:10px;font-weight:700}
   .sheet{position:fixed;inset:0;z-index:60;display:none}
   .sheet.on{display:block}
   .sheet .bd{position:absolute;inset:0;background:rgba(12,20,19,.45);backdrop-filter:blur(2px)}
@@ -186,6 +187,7 @@
 
     <div class="sec"><b>الأعضاء</b><span id="memCount"></span></div>
     <div class="list" id="members"></div>
+    <button type="button" class="btn addmem" onclick="openAddMember()">+ زيد عضو</button>
 
     <div class="sec"><b>الأدوار</b><span>شكون كياخد ف كل شهر</span></div>
     <div class="turns" id="turns"></div>
@@ -201,6 +203,28 @@
       تذكير اللي ما خلّصوش
     </button>
     <button type="button" class="btn" onclick="copySummary()">نسخ اللائحة</button>
+  </div>
+</div>
+
+<div class="sheet" id="addMemberSheet">
+  <div class="bd" onclick="closeAddMember()"></div>
+  <div class="pn">
+    <div class="grab"></div>
+    <h2>زيد عضو</h2>
+    <div class="sub">السمية، و النمرة إلا بغيتي تصيفط ليه رسالة الانضمام. الترتيب كيتزاد ف الآخر و تقدر تبدلو من بعد.</div>
+    <label class="f"><span>سمية العضو</span>
+      <input class="inp" id="aName" placeholder="مثلا: حمزة" autocomplete="off">
+    </label>
+    <label class="f"><span>نمرة واتساب (اختياري)</span>
+      <input class="inp" id="aPhone" type="tel" inputmode="tel" dir="ltr" style="text-align:left" placeholder="06 12 34 56 78" autocomplete="off" oninput="checkPhoneField('aPhone')">
+    </label>
+    <div class="rowbtns" style="margin-top:0">
+      <button type="button" class="btn" id="aContacts" style="font-size:13px" onclick="pickFromContacts('aPhone', null, event)">من جهات الاتصال</button>
+      <button type="button" class="btn" style="font-size:13px" onclick="pastePhone('aPhone', null, event)">لصق</button>
+    </div>
+    <div class="hint" id="aPhoneNote"></div>
+    <button type="button" class="submit" onclick="addMemberNow()">سجّل العضو</button>
+    <div class="rowbtns"><button type="button" class="btn" onclick="closeAddMember()">سدّ</button></div>
   </div>
 </div>
 
@@ -222,19 +246,6 @@
     <label class="f"><span>شهر البداية</span>
       <input class="inp" id="sStart" type="month">
     </label>
-    <div class="sub" style="margin-top:14px">زيد عضو</div>
-    <label class="f"><span>سمية العضو</span>
-      <input class="inp" id="nName" placeholder="مثلا: حمزة" autocomplete="off">
-    </label>
-    <label class="f"><span>نمرة واتساب (اختياري)</span>
-      <input class="inp" id="nPhone" type="tel" inputmode="tel" dir="ltr" style="text-align:left" placeholder="06 12 34 56 78" autocomplete="off" oninput="checkPhoneField('nPhone')">
-    </label>
-    <div class="rowbtns" style="margin-top:0">
-      <button type="button" class="btn" id="nContacts" style="font-size:13px" onclick="pickFromContacts('nPhone', null, event)">من جهات الاتصال</button>
-      <button type="button" class="btn" style="font-size:13px" onclick="pastePhone('nPhone', null, event)">لصق</button>
-    </div>
-    <div class="hint" id="nPhoneNote"></div>
-    <button type="button" class="submit" onclick="addMemberFromForm()">زيد العضو</button>
     <label class="f" style="margin-top:14px"><span>ولا كتبهم سطر بسطر (الترتيب هو ترتيب الأدوار)</span>
       <textarea class="inp" id="sMembers" placeholder="سعيد 0612345678&#10;خديجة 0655443322&#10;مصطفى&#10;نعيمة"></textarea>
     </label>
@@ -784,6 +795,40 @@ function addMemberFromForm(){
   const saved = saveSetup();
   if(!saved) toast('تزاد ف اللائحة. كمّل المبلغ و سجّل الجمعية.');
   return saved;
+}
+function openAddMember(){
+  if(memberView) return false;
+  if(n() >= 40){ toast('بزاف. 40 عضو هو الحد.'); return false; }
+  if($('aName')) $('aName').value = '';
+  if($('aPhone')) $('aPhone').value = '';
+  phoneNote('aPhone', '');
+  $('addMemberSheet').classList.add('on');
+  setTimeout(function(){ try{ $('aName').focus(); }catch(e){} }, 200);
+  return true;
+}
+function closeAddMember(){ const el = $('addMemberSheet'); if(el) el.classList.remove('on'); }
+/* نفس سلوك الزيادة اللي كان فالإعدادات: سمية + نمرة، تسجيل، و من بعد رسالة الانضمام */
+function addMemberNow(){
+  if(memberView) return false;
+  const nm = String(($('aName') && $('aName').value) || '').trim();
+  const ph = String(($('aPhone') && $('aPhone').value) || '').trim();
+  if(!nm){ toast('كتب سمية العضو'); if($('aName')) $('aName').focus(); return false; }
+  if(members().some(function(m){ return m.name === nm; })){ toast('هاد السمية كاينة من قبل ف اللائحة'); return false; }
+  if(n() >= 40){ toast('بزاف. 40 عضو هو الحد.'); return false; }
+  let phone = '';
+  if(ph){
+    const v = normalizePhone(ph);
+    if(!v.ok){ toast(v.msg); return false; }
+    phone = v.value;
+  }
+  const id = 'm' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
+  state.s.members.push({ id: id, name: nm, phone: phone });
+  if(!state.cnt) state.cnt = {};
+  state.cnt[thisMonth()] = n();
+  save(); render(); closeAddMember();
+  toast('تزاد ' + nm);
+  openJoinSheet([id]);
+  return true;
 }
 function moveMember(dir){
   if(memberView) return false;
