@@ -771,6 +771,7 @@ function wj(k, v){ try{ if(v) localStorage.setItem(k, JSON.stringify(v)); else l
 function sessLoad(){ const s = rj(SESSKEY); sess = (s && s.access_token && s.user) ? s : null; return sess; }
 function signedIn(){ return !!(sess && sess.access_token); }
 function myEmail(){ return (sess && sess.user && sess.user.email) || ''; }
+function myId(){ return (sess && sess.user && sess.user.id) || ''; }
 function saveSess(b){ sess = { access_token: b.access_token, refresh_token: b.refresh_token, expires_at: Date.now() + ((b.expires_in || 3600) * 1000), user: b.user }; wj(SESSKEY, sess); }
 function authErr(res){
   const b = res.body || {}, m = b.msg || b.error_description || b.message || b.error || '';
@@ -830,7 +831,7 @@ function rest(path, opts){
   });
 }
 function loadGroups(){
-  return rest('dori_groups?select=id,name,share_token,data,updated_at&order=updated_at.desc').then(owned => {
+  return rest('dori_groups?select=id,name,share_token,data,updated_at&owner=eq.' + myId() + '&order=updated_at.desc').then(owned => {
     owned = owned || [];
     return rest('dori_members?select=group_id,role').then(mine => {
       const ids = (mine || []).map(m => m.group_id).filter(id => !owned.some(g => g.id === id));
