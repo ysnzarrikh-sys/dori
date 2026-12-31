@@ -84,6 +84,13 @@
   .mem .st .no{color:var(--warn);font-weight:600}
   .mem .st .turn{color:var(--teal);font-weight:600}
   .mem .acts{display:flex;gap:6px;flex:none}
+  .mem.now{border-color:var(--teal);box-shadow:0 0 0 2px var(--mint) inset}
+  .mem .ord{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none;width:26px}
+  .mem .ord .pos{width:24px;height:24px;border-radius:8px;background:var(--mint);color:var(--teal);font-weight:700;font-size:12.5px;display:grid;place-items:center}
+  .mem.now .ord .pos{background:var(--teal);color:#fff}
+  .mem .ord button{border:0;background:transparent;color:var(--muted);font-size:11px;line-height:1;padding:1px 0;height:14px;cursor:pointer}
+  .mem .ord button:disabled{opacity:.2;cursor:default}
+  .mem.locked .nm{color:var(--muted)}
   .tick{width:40px;height:40px;border-radius:12px;border:1.5px solid var(--line);display:grid;place-items:center;color:var(--muted);background:var(--bg)}
   .tick.on{background:var(--ok);border-color:var(--ok);color:#fff}
   .wa{width:40px;height:40px;border-radius:12px;background:var(--deep);color:#fff;display:grid;place-items:center}
@@ -621,9 +628,20 @@ function render(){
   $('prevBtn').disabled = (mk <= state.s.start);
   $('memCount').textContent = n() + ' أعضاء · دوز على السمية';
 
-  $('members').innerHTML = members().map(m => {
+  const orderIds = members().map(x => x.id);
+  const takerIdx = turn ? orderIds.indexOf(turn.id) : -1;
+  const posOf = (idx) => takerIdx < 0 ? (idx + 1) : (((idx - takerIdx + n()) % n()) + 1);
+  $('members').innerHTML = members().map((m, idx) => {
     const p = isPaid(mk, m.id), t = turn && turn.id === m.id;
-    return '<div class="mem ' + (p ? 'paid' : '') + '">' +
+    const tm = turnMonthOf(m.id);
+    const locked = !!(tm && tm < mk);
+    const cls = (p ? 'paid ' : '') + (t ? 'now ' : '') + (locked ? 'locked' : '');
+    return '<div class="mem ' + cls.trim() + '">' +
+      '<div class="ord"><span class="pos" title="رقم الدور">' + posOf(idx) + '</span>' +
+      (locked ? '<button type="button" disabled aria-label="الدور فات">🔒</button>'
+              : '<button type="button" onclick="moveRow(\'' + m.id + '\',-1)" aria-label="طلع الدور" title="طلع الدور">▲</button>' +
+                '<button type="button" onclick="moveRow(\'' + m.id + '\',1)" aria-label="نزل الدور" title="نزل الدور">▼</button>') +
+      '</div>' +
       '<button type="button" class="av" style="border:0;padding:0;cursor:pointer" onclick="openMember(\'' + m.id + '\')" aria-label="بطاقة العضو">' + esc(m.name.trim().charAt(0) || '?') + '</button>' +
       '<div class="who" style="cursor:pointer" onclick="openMember(\'' + m.id + '\')"><div class="nm">' + esc(m.name) + '</div>' +
       '<div class="st">' + (p ? '<span class="ok">خلّص ✓</span>' : '<span class="no">ما خلّصش</span>') +
@@ -828,6 +846,20 @@ function addMemberNow(){
   save(); render(); closeAddMember();
   toast('تزاد ' + nm);
   openJoinSheet([id]);
+  return true;
+}
+/* تبديل الترتيب من اللائحة: اللي خداها و فاتت ما كيتبدلش */
+function moveRow(id, dir){
+  if(memberView) return false;
+  const list = members().slice();
+  const i = list.map(m => m.id).indexOf(id);
+  const j = i + dir;
+  if(i < 0 || j < 0 || j >= list.length) return false;
+  const tmA = turnMonthOf(list[i].id), tmB = turnMonthOf(list[j].id);
+  if((tmA && tmA < view) || (tmB && tmB < view)){ toast('هاد الدور فات، ما كيتبدلش'); return false; }
+  const tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+  state.s.members = list; save(); render();
+  toast('تبدل الترتيب: ' + list[j].name + ' رقم ' + (j + 1));
   return true;
 }
 function moveMember(dir){
