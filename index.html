@@ -814,12 +814,23 @@ function authSignUp(mail, pass){
 function authSignIn(mail, pass){
   return authPost('/auth/v1/token?grant_type=password', { email: mail, password: pass }).then(res => {
     if(!res.ok) return { ok: false, code: authErr(res) };
-    saveSess(res.body); return { ok: true };
+    saveSess(res.body); accRefresh(); return { ok: true };
   });
 }
 function authOut(){
   const s = sess; sess = null; wj(SESSKEY, null); cloudGroups = []; activeGid = null;
   if(s && s.access_token) fetch(SUPA.url + '/auth/v1/logout', { method: 'POST', headers: { 'apikey': SUPA.key, 'Authorization': 'Bearer ' + s.access_token } }).catch(() => {});
+  accRefresh();
+}
+/* سطر الحساب و شريط المزامنة كيتحدثو دغيا بعد الدخول/الخروج، بلا ما يتعاود رسم الشاشة كاملة */
+function accRefresh(){
+  try{
+    syncNote();
+    const acc = document.getElementById('accLine');
+    if(acc) acc.textContent = signedIn() ? ('داخل ب ' + myEmail()) : 'ماشي داخل لحساب · البيانات غير ف هاد الهاتف';
+    const si = document.getElementById('accSignIn'); if(si) si.style.display = signedIn() ? 'none' : '';
+    const so = document.getElementById('accSignOut'); if(so) so.style.display = signedIn() ? '' : 'none';
+  }catch(e){}
 }
 function authRecover(mail){
   const back = encodeURIComponent(location.origin + location.pathname);
